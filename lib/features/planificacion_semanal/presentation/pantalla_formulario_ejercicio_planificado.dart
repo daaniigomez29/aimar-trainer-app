@@ -126,15 +126,7 @@ class _EstadoFormularioEjercicioPlanificado
           : null,
       minutos: ejercicio.tipo.vaPorMinutos ? _comoDecimal(_minutos.text) : null,
       series: ejercicio.tipo.vaPorSeries
-          ? [
-              for (var i = 0; i < _series.length; i++)
-                DatosSerie(
-                  numeroSerie: i + 1,
-                  repeticiones: _comoEntero(_series[i].repeticiones.text) ?? 0,
-                  peso: _comoDecimal(_series[i].peso.text),
-                  rir: _comoEntero(_series[i].rir.text),
-                ),
-            ]
+          ? [for (var i = 0; i < _series.length; i++) _series[i].datos(i + 1)]
           : const [],
     );
   }
@@ -269,6 +261,12 @@ class _EstadoFormularioEjercicioPlanificado
               onQuitarSerie: (indice) => setState(() {
                 _series.removeAt(indice).dispose();
               }),
+              onAlFallo: (indice) {
+                setState(
+                  () => _series[indice].alFallo = !_series[indice].alFallo,
+                );
+                controlador.limpiarError();
+              },
               onCambio: controlador.limpiarError,
             ),
         ],
@@ -441,6 +439,7 @@ class _CamposFuerza extends StatelessWidget {
     required this.habilitado,
     required this.onAnadirSerie,
     required this.onQuitarSerie,
+    required this.onAlFallo,
     required this.onCambio,
     this.errorDescanso,
     this.errorSeries,
@@ -459,6 +458,7 @@ class _CamposFuerza extends StatelessWidget {
   final String? errorRir;
   final VoidCallback onAnadirSerie;
   final ValueChanged<int> onQuitarSerie;
+  final ValueChanged<int> onAlFallo;
   final VoidCallback onCambio;
 
   @override
@@ -513,6 +513,7 @@ class _CamposFuerza extends StatelessWidget {
             onCambio: onCambio,
             // Siempre debe quedar al menos una serie.
             onQuitar: series.length > 1 ? () => onQuitarSerie(i) : null,
+            onAlFallo: () => onAlFallo(i),
             errorPeso: errorPeso,
             errorRepeticiones: errorRepeticiones,
             errorRir: errorRir,

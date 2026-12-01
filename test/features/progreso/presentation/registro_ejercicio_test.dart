@@ -169,6 +169,56 @@ void main() {
     );
   });
 
+  // "Al fallo" se apuntaba como 100 repeticiones y los clientes creian que
+  // tenian que llegar a 100 (Daniel, 2026-12-01). Ahora la serie lo dice, y
+  // las repeticiones empiezan en blanco: las apunta el cliente.
+  group('una serie al fallo', () {
+    EjercicioPlanificado conUnaAlFallo() => ejercicioPlanificadoDePrueba(
+      ejercicio: ejercicioDePrueba(),
+      series: [
+        serieDePrueba(numeroSerie: 1, repeticiones: 10, peso: 60, rir: 2),
+        serieDePrueba(id: 'sp-2', numeroSerie: 2, peso: 60, alFallo: true),
+      ],
+    );
+
+    String? texto(WidgetTester tester, String clave) =>
+        tester.widget<TextField>(find.byKey(Key(clave))).controller?.text;
+
+    testWidgets('dice "al fallo" y deja las repeticiones en blanco', (
+      tester,
+    ) async {
+      await montar(tester, conUnaAlFallo());
+
+      expect(find.text('Plan: 60 kg · al fallo'), findsOneWidget);
+      expect(texto(tester, 'reps_serie_2'), '');
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('reps_serie_2')))
+            .decoration
+            ?.hintText,
+        'Al fallo',
+      );
+      expect(texto(tester, 'rir_serie_2'), '0');
+      expect(texto(tester, 'peso_serie_2'), '60');
+      // La normal, como siempre.
+      expect(texto(tester, 'reps_serie_1'), '10');
+    });
+
+    testWidgets('se registra con las repeticiones que hizo', (tester) async {
+      await montar(tester, conUnaAlFallo());
+
+      await tester.enterText(find.byKey(const Key('reps_serie_2')), '14');
+      await tester.tap(find.byKey(const Key('confirmar_serie_2')));
+      await tester.pumpAndSettle();
+
+      final serie = ultimoEnviado().series.singleWhere(
+        (s) => s.numeroSerie == 2,
+      );
+      expect(serie.repeticiones, 14);
+      expect(serie.peso, 60);
+    });
+  });
+
   testWidgets('confirmar una serie la registra', (tester) async {
     await montar(tester, deFuerza());
 

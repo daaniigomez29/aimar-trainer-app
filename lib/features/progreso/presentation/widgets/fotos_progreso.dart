@@ -5,23 +5,33 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:aimar_trainer_app/core/theme/tokens.dart';
 import 'package:aimar_trainer_app/features/progreso/application/controlador_control_semanal.dart';
+import 'package:aimar_trainer_app/features/progreso/domain/datos_progreso.dart';
 import 'package:aimar_trainer_app/features/progreso/domain/medidas.dart';
 
 /// Fotos de un registro de medidas (entidad 9).
 ///
-/// Cuelgan de un registro ya guardado (`fotos_progreso.registro_medidas_id`),
-/// asi que mientras no haya medidas de ese dia no hay donde ponerlas.
+/// Cuelgan de un registro ya guardado (`fotos_progreso.registro_medidas_id`).
+/// Si ese dia aun no lo hay, el boton sigue a la vista: al añadir la primera
+/// foto se guardan antes [medidasSinGuardar]. Antes el boton no aparecia
+/// hasta haber guardado, y el cliente creia que no se podian subir fotos.
 class FotosProgreso extends ConsumerWidget {
   const FotosProgreso({
     required this.clienteId,
     required this.registro,
     required this.soloLectura,
+    this.medidasSinGuardar,
     super.key,
   });
 
   final String clienteId;
   final RegistroMedidas? registro;
   final bool soloLectura;
+
+  /// Lo que el cliente lleva escrito en las medidas, para guardarlo con la
+  /// primera foto si aun no hay registro. Sin ello, sin registro no hay
+  /// boton. Devuelve `null` si algun campo esta mal: la pantalla ya lo ha
+  /// marcado en su campo y no hay que hacer nada mas.
+  final DatosRegistroMedidas? Function()? medidasSinGuardar;
 
   static const double lado = 110;
 
@@ -36,9 +46,11 @@ class FotosProgreso extends ConsumerWidget {
       children: [
         Text('Fotos de progreso', style: textos.titleSmall),
         const SizedBox(height: 6),
-        if (actual == null)
+        if (actual == null && (soloLectura || medidasSinGuardar == null))
           Text(
-            'Guarda las medidas de este día para poder añadirle fotos.',
+            soloLectura
+                ? 'Ese día no hay fotos.'
+                : 'Guarda las medidas de este día para poder añadirle fotos.',
             style: textos.bodySmall,
           )
         else ...[
@@ -46,7 +58,7 @@ class FotosProgreso extends ConsumerWidget {
             spacing: 10,
             runSpacing: 10,
             children: [
-              for (final foto in actual.fotos)
+              for (final foto in actual?.fotos ?? const <FotoProgreso>[])
                 _Miniatura(
                   foto: foto,
                   onEliminar: soloLectura
@@ -55,7 +67,7 @@ class FotosProgreso extends ConsumerWidget {
                             .read(controladorControlSemanalProvider.notifier)
                             .eliminarFoto(
                               clienteId: clienteId,
-                              registro: actual,
+                              registro: actual!,
                               foto: foto,
                             ),
                 ),
@@ -68,13 +80,22 @@ class FotosProgreso extends ConsumerWidget {
                     onPressed: estado.enCurso
                         ? null
                         : () async {
+                            final DatosRegistroMedidas? sinGuardar;
+                            if (actual == null) {
+                              sinGuardar = medidasSinGuardar!();
+                              if (sinGuardar == null) return;
+                            } else {
+                              sinGuardar = null;
+                            }
                             final resultado = await ref
                                 .read(
                                   controladorControlSemanalProvider.notifier,
                                 )
                                 .anadirFoto(
                                   clienteId: clienteId,
+                                  fecha: actual?.fecha ?? sinGuardar!.fecha,
                                   registro: actual,
+                                  medidasSinGuardar: sinGuardar,
                                 );
                             if (!context.mounted) return;
                             if (resultado.errorONulo case final error?) {
@@ -100,7 +121,10 @@ class FotosProgreso extends ConsumerWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            'Se guardan en privado: solo las veis tu y tu entrenador.',
+            actual == null
+                ? 'Al añadir la primera foto se guardan también las medidas. '
+                      'Se guardan en privado: solo las veis tu y tu entrenador.'
+                : 'Se guardan en privado: solo las veis tu y tu entrenador.',
             style: textos.bodySmall,
           ),
         ],

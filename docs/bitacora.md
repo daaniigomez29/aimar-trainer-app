@@ -3283,3 +3283,230 @@ recuperada byte a byte, noches sin cambios sin subidas.
 - Tests: en la transicion, la pantalla a medio camino y su barra en x = 0, al
   entrar y al salir. Sin probar en el navegador.
 
+### 2026-12-01
+
+**Corregido:**
+
+- **Control semanal: el boton "Añadir foto" no aparecia** hasta pulsar
+  "Continuar" y volver (urgente, lo vio Daniel). Las fotos cuelgan del
+  registro de medidas del dia (`fotos_progreso.registro_medidas_id`), y
+  `FotosProgreso` solo pintaba el boton con ese registro ya guardado; antes de
+  guardar, solo un texto pequeño que pasaba desapercibido. Ahora el boton esta
+  siempre para el cliente: si aun no hay registro, `anadirFoto` guarda primero
+  lo escrito en las medidas y sube la foto a ese registro nuevo.
+  - Orden: validar sin red (el peso es obligatorio), abrir el selector, guardar
+    las medidas y subir. El selector va antes de guardar porque Safari en
+    iPhone solo deja abrir el de archivos en el mismo toque del usuario. Si se
+    cancela el selector, no se guarda nada.
+  - Sin cambios en la base de datos.
+  - Tests del controlador (orden, sin peso no abre el selector, cancelar no
+    guarda) y del widget (el cliente ve el boton sin registro; el entrenador,
+    no).
+
+**Pendiente / notas:**
+
+- `flutter test` **706**. Sin probar en el navegador ni en un iPhone real
+  (selector de fotos tras validar).
+- Varios archivos del repo estaban en CRLF en disco pese a `eol=lf` (no por
+  esta tarea). Los tocados aqui quedan en LF.
+
+**Hecho (peticiones de Daniel):**
+
+- **Confirmacion al guardar el check-in**: el boton parecia no hacer nada (solo
+  salia un `SnackBar` pequeño abajo). Ahora `mostrarGuardadoConExito`
+  (`progreso/presentation/widgets/confirmacion_guardado.dart`) abre en el
+  centro una tarjeta con el `CheckDibujado` animado y "Check-in guardado
+  correctamente"; se cierra sola (~1,8 s) o con un toque, y respeta "reducir
+  movimiento".
+- **Botones CTA sin flecha ni check**: `BotonCta` ya no lleva icono por
+  defecto, en los 7 sitios donde se usa (no solo en el control). Si se
+  quisiera solo en el control, es volver a poner el defecto.
+- `flutter test` **711**. Sin probar en el navegador.
+- **Control semanal: el nombre de cada campo, encima** (Daniel: con todo
+  relleno no se sabia que era cada numero). El nombre iba como `hintText` y
+  desaparecia al escribir; ahora va encima (`_CampoConNombre`) y la pista es un
+  ejemplo del dato. Vale para las medidas, las horas de sueño y las notas.
+- **Guardar el check-in sin horas de sueño no avisaba.** La validacion ya
+  existia (`validarHorasSueno`, campo `horasSueno`; en la base es `not null`),
+  pero el campo no pintaba su `errorText`. Ahora sale el error en el campo y no
+  se guarda. "sueno" pasa a "sueño".
+- Test nuevo de la pantalla (`control_semanal_test.dart`): nombres encima,
+  error sin horas y guardado con confirmacion. `flutter test` **715**.
+- **Control semanal: errores por campo y cuadricula** (Daniel):
+  - Un campo con letras se convertia en `null` y pasaba por vacio: no se
+    guardaba y no avisaba. Ahora los campos numericos solo admiten cifras y
+    `.`/`,` (`FilteringTextInputFormatter`), y lo que no se entienda como
+    numero ("9..8") marca "Escribe solo un número" en su campo.
+  - Fuera de rango: la base guarda `numeric(5,2)` (medidas) y `numeric(4,1)`
+    (horas), asi que por encima de 999,99 / 999,9 la base rechazaba el
+    registro con un error general abajo del todo. Ahora el dominio tiene esos
+    topes (`DatosRegistroMedidas.maximo`, `validarHorasSueno`) y la pantalla
+    valida **todos** los campos a la vez (`errores()`), cada error bajo su
+    campo; el de un campo se va al corregirlo. El tope de las horas es solo
+    tecnico: el ERS no les pone limite.
+  - Medidas en cuadricula (2 columnas en movil, 3 desde 560 px); horas de
+    sueño a media fila. "Peso (kg) · obligatorio" pasa a "Peso (kg)": en una
+    columna estrecha ocupaba dos lineas y descuadraba la fila, y el texto de
+    encima ya dice que es obligatorio.
+- `flutter test` **725**. Sin probar en el navegador.
+- **Progreso, fase 1: lista de ejercicios y detalle** (Daniel: con meses
+  entrenando, encontrar un ejercicio en un desplegable sin buscador, solo con
+  el nombre, era un martirio).
+  - La pestaña de ejercicios es ahora una **lista**: buscador (sin tildes ni
+    mayusculas, `normalizarParaBuscar`), chips de tipo y de grupo muscular (los
+    de la biblioteca, solo los que devuelven algo) y orden *Recientes* (por
+    defecto) / *A–Z* / *Más mejorados*. Cada tarjeta: miniatura, grupo, hace
+    cuanto, mejor serie de la ultima sesion, minigrafica y cambio % en el
+    periodo. Lo hecho alguna vez pero no en el periodo sale al final.
+  - **Periodos rapidos** (1 mes, 3 meses, 6 meses, 1 año, Todo) y "Fechas…"
+    a mano, en las dos pestañas y en el detalle.
+  - **Detalle del ejercicio** (vista interna, con flecha y transicion):
+    metrica en chips, grafica, **records de siempre** (peso maximo y 1RM de
+    Epley, o mas repeticiones / sesion mas larga) con su fecha, e **historial
+    por sesion** ("65 × 8 · 62,5 × 10"). Abre en el periodo de la lista
+    (`?periodo=6m` o `?desde=&hasta=`). Rutas para el cliente
+    (`/cliente/progreso/:idEjercicio`) y para el entrenador (bajo la ficha del
+    cliente; el nombre del cliente viaja en la URL para no perderlo al volver).
+  - Datos: `progresoEnRango`, **una** consulta con todo lo del periodo, en vez
+    de una por ejercicio. **Paginada** de 1000 en 1000: la API corta en
+    `max_rows = 1000` sin avisar, y un año son miles de series. Probada contra
+    Supabase local con la cuenta demo (paginas de 20: 20 + 20 + 13 = las 53
+    filas, sin repetir ni perder). Sin migracion.
+  - Dominio en `resumen_ejercicios.dart` (resumen por ejercicio, orden, filtro,
+    periodos, records, historial), con sus tests; y test de pantalla contra el
+    enrutador real (cliente y entrenador).
+  - La pestaña de medidas corporales sigue como estaba (fase 2), con el
+    selector de periodo nuevo.
+- `flutter test` **752**; `flutter build web` compila. Sin probar en el
+  navegador.
+- **Progreso: tocar un punto de la grafica** (Daniel). Cada punto es un dia
+  (`serieDeProgreso` resume por fecha; dos sesiones el mismo dia serian un
+  solo punto). Al tocarlo, se marca y sale debajo la tarjeta de ese dia con el
+  valor y sus series. `GraficaProgreso` admite `seleccionado` y `onTocar`
+  (opcionales: la de medidas sigue igual); el punto se busca por posicion
+  horizontal (`indiceMasCercano`), porque se reparten por orden, no por fecha.
+  `flutter test` **756**. Sin probar en el navegador.
+
+- **Progreso: explicacion del 1RM estimado** (Daniel). El record de 1RM casi
+  nunca coincide con el peso levantado el dia que indica (83,3 kg el dia de
+  65 kg, porque sale de 62,5 × 10), y parecia un error. Debajo del 1RM sale de
+  que serie se calcula ("Calculado de tu serie de 62,5 kg × 10") y un enlace
+  "¿Qué es?" que abre un dialogo: que es, la formula de Epley, la cuenta con la
+  serie del cliente y que es orientativo por encima de 12 repeticiones.
+  `RecordsDeEjercicio` guarda `serieDelRm`. El trofeo de los records pasa de
+  ambar a azul: el ambar es solo "lo planificado".
+- **Progreso, fase 2: medidas corporales en cuadricula** (Daniel). Sustituye al
+  desplegable. Una tarjeta por medida **apuntada** en el periodo (las que el
+  cliente no mide no salen), en 2 columnas (3 desde 600 px): ultimo valor,
+  cambio desde el primer registro del periodo en su unidad ("-1,4 kg", no en
+  %) y minigrafica. El cambio va en gris, sin verde ni rojo: que baje una
+  medida puede ser bueno o malo segun el objetivo. Al tocar una tarjeta se
+  resalta y debajo sale su grafica con la lista de valores; tocar un punto lo
+  marca en la grafica y en su fila. Sin medidas, un aviso. Dominio en
+  `resumen_medidas.dart`, con sus tests, y test de pantalla.
+- `flutter test` **765**. Sin probar en el navegador. Sin migracion ni
+  `build_runner`.
+- **Progreso, fase 3: resumen del periodo** (Daniel). Arriba de la pestaña
+  Ejercicios, tres cifras del periodo elegido: **sesiones** con algo
+  registrado, **ejercicios que mejoran** ("2 de 3 ejercicios mejoran": suben
+  de la primera sesion a la ultima; uno hecho una sola vez no cuenta) y
+  **racha** de semanas seguidas (lunes a domingo) con al menos una sesion.
+  La semana en curso sin nada todavia no rompe la racha; si la racha llega al
+  principio del periodo sale con "+" (no hay datos de antes). El "hoy" de la
+  racha es el final del rango. Sale de las mismas filas que la lista, **sin
+  otra consulta**; no reutiliza el informe porque necesita los plannings
+  completos (una consulta por semana), demasiado para una cabecera. Por eso
+  no dice el cumplimiento frente a lo planificado. Dominio en
+  `resumen_periodo.dart`, con sus tests; test de pantalla, tambien a 360 px.
+- `flutter test` **772**. Sin probar en el navegador. Sin migracion ni
+  `build_runner`.
+- **Progreso: la grafica se dibuja de inicio a fin** (Daniel). La linea y sus
+  puntos aparecen de izquierda a derecha (900 ms, `easeOutCubic`); ejes y
+  etiquetas estan desde el principio. Se dibuja al aparecer (detalle de un
+  ejercicio, pestaña de medidas) y otra vez cuando cambian sus puntos: otra
+  metrica, otra medida tocada, otro periodo. **No** al tocar un punto: los
+  puntos se comparan por fecha y valor, porque la pantalla crea la lista de
+  nuevo en cada repintado y por identidad se redibujaria con cada toque. Sin
+  animaciones del sistema sale entera. `GraficaProgreso` pasa a `StatefulWidget`
+  y su pintor (`PintorGrafica`) repinta con la animacion, sin reconstruir.
+- El resumen del periodo lo retoco Daniel ("2 de 3" como cifra y "ejercicios
+  mejoran" debajo); su test se ajusto a eso.
+- `flutter test` **776**. Sin probar en el navegador.
+- **Progreso, menos saturado** (Daniel: "lo veo todo demasiado saturado, no
+  se donde mirar"). Antes del primer ejercicio habia ocho bloques de controles
+  con el mismo peso visual. Ahora tres:
+  - **Periodo** en un boton discreto ("Últimos 3 meses ▾") que abre un menu
+    con los periodos y "Elegir fechas…"; sustituye a los seis chips y a la
+    linea de fechas. Igual en la lista, en medidas y en el detalle.
+  - **Resumen** en una sola tarjeta, sin iconos, con las cifras separadas por
+    lineas. La **racha a cero no sale**: un "0" grande al entrar desanima.
+  - **Filtros y orden** tras un boton junto al buscador, con un numero de los
+    que estan activos (orden distinto de Recientes cuenta). Se abren en una
+    hoja desde abajo, se aplican al momento y tienen "Quitar filtros".
+  - El boton de filtros va con el aspecto del buscador y no con el tonal del
+    tema, que seria ambar ("lo planificado").
+- Trampa: los botones de la hoja van con `Expanded` porque el tema da a
+  `FilledButton` `minimumSize: Size.fromHeight(...)` (ancho infinito) y en una
+  `Row` rompe el layout.
+- `flutter test` **780**. Sin probar en el navegador.
+
+- **Progreso en escritorio** (Daniel: a todo el ancho, las tarjetas ocupaban
+  mucho y el nombre y la tendencia quedaban en las dos puntas). El contenido
+  de la lista y del detalle va centrado y como mucho a 1100 px
+  (`ListaDeProgreso`); las pestañas, a 480 px como mucho. La lista de
+  ejercicios va en **cuadricula**: una columna por debajo de 700 px de
+  contenido, dos desde 700 y tres desde 1000. En la cuadricula la tarjeta es
+  vertical (nombre y linea de datos arriba, en una linea cada uno para que las
+  de una fila midan igual; debajo la minigrafica a todo el ancho y el %). En
+  el movil no cambia. Tests a 400, 900, 1400 y 2000 px; los de orden de la
+  lista pasan a ancho de movil, porque en cuadricula dos tarjetas comparten
+  fila. `flutter test` **786**. Sin probar en el navegador.
+
+- **Series al fallo** (Aimar, por Daniel). Aimar pedia "al fallo"
+  escribiendo 100 repeticiones y los clientes creian que tenian que llegar a
+  100. Ahora se marca **por serie** con un boton ∞ dentro de la celda de
+  repeticiones (cuadricula del planning, formulario del ejercicio y packs): la
+  celda dice "Al fallo", el RIR queda en 0 y al desmarcar vuelve lo que habia.
+  - Base de datos: migracion `20261201090000_series_al_fallo.sql`. Columna
+    `al_fallo` en `series_planificadas` y `pack_series`, repeticiones a
+    `null` en las al fallo, checks de coherencia, las cuatro funciones que
+    copian series (`guardar_ejercicio_planificado`,
+    `guardar_ejercicio_del_pack`, `aplicar_pack_a_bloque`,
+    `duplicar_planning`) reescritas desde su ultima version solo para llevar
+    la columna, y `vista_progreso_ejercicios` con `al_fallo` al final.
+    **Convierte las series planificadas de 50 repeticiones o mas en al
+    fallo** (confirmado por Daniel); lo que hizo el cliente no se toca.
+  - Probada en Supabase local con `supabase migration up` (no `db reset`,
+    para no perder los datos de prueba) y un script en una transaccion que se
+    deshace: checks, guardar, duplicar, pack y aplicarlo, la vista (con una
+    serie de mas sin planificada) y la conversion de las de 100. Todo OK tras
+    corregir el check (ver Corregido).
+  - Cliente: "Plan: 60 kg · al fallo", repeticiones en blanco con "Al fallo"
+    de pista, RIR 0; en la lista del planning, "4 series · 1 al fallo".
+  - Progreso e informe: 1RM solo con series de 12 reps o menos; RIR medio sin
+    las al fallo; volumen y reps las cuentan, con los dias marcados como
+    puntos huecos y "(al fallo)" en el historial; la insignia de mejora no
+    compara reps si una de las dos era al fallo; en el PDF, volumen
+    planificado con las reps hechas, fuera de "identicas al plan" y del RIR
+    medio, y el 1RM de la tabla de cargas con guion si no se puede estimar.
+  - Tests de dominio, de las tres pantallas de edicion, del registro del
+    cliente y de Progreso. `flutter test` **807**.
+
+**Corregido:**
+- **Check de la migracion de series al fallo que dejaba pasar una serie
+  normal sin repeticiones** (encontrado al probarla en local, antes de darla
+  por buena): `null > 0` da `null` y un check que da `null` pasa. Se reescribio
+  con `case` y `coalesce`.
+- **"Elegir fechas…" del periodo no hacia nada** (Daniel). La opcion del
+  menu valia `null`, y para `PopupMenuButton` un `null` es "se cerro sin
+  elegir": no llama a `onSelected`. Ahora tiene un valor propio. Test que
+  abre el calendario desde el menu. `flutter test` **781**.
+
+**Pendiente / notas:**
+- La migracion de series al fallo va a produccion por el pipeline de `main`.
+  Convierte en al fallo las series planificadas de **50 o mas** repeticiones:
+  revisar antes si en produccion hay alguna de 50+ que no lo fuera.
+- No se ha pasado `supabase db reset` con la migracion nueva (borraria los
+  datos de prueba de `cliente@local.test` y los plannings locales de Daniel);
+  si se resetea, comprobar que toda la cadena aplica.
+- Sin probar en el navegador.

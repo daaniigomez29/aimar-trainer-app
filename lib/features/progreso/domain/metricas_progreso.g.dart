@@ -21,6 +21,7 @@ _RegistroProgreso _$RegistroProgresoFromJson(
   rirReal: (json['rir_real'] as num?)?.toInt(),
   minutosRealizados: (json['minutos_realizados'] as num?)?.toDouble(),
   pesoPorLado: json['peso_por_lado'] as bool? ?? false,
+  alFallo: json['al_fallo'] as bool? ?? false,
 );
 
 Map<String, dynamic> _$RegistroProgresoToJson(_RegistroProgreso instance) =>
@@ -37,6 +38,7 @@ Map<String, dynamic> _$RegistroProgresoToJson(_RegistroProgreso instance) =>
       'rir_real': instance.rirReal,
       'minutos_realizados': instance.minutosRealizados,
       'peso_por_lado': instance.pesoPorLado,
+      'al_fallo': instance.alFallo,
     };
 
 const _$TipoEjercicioEnumMap = {

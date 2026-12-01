@@ -586,7 +586,7 @@ final class ControladorControlSemanalProvider
 }
 
 String _$controladorControlSemanalHash() =>
-    r'7cbb238f6457235dee51145212b937cd2755ff82';
+    r'831401e9680e03abfeff049ea3d1baa7f7ead60e';
 
 /// Escrituras del control semanal: medidas, check-in y fotos.
 ///

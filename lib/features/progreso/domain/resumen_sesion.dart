@@ -157,6 +157,10 @@ Mejora? _mejora(
         : null;
   }
 
+  final hoyAlFallo = {
+    for (final serie in hoy.series)
+      if (serie.alFallo) serie.numeroSerie,
+  };
   final mejorHoy = _mejorSerie(hoy.seriesRealizadas);
   final mejorAntes = _mejorSerie(anterior.series);
   if (mejorHoy == null || mejorAntes == null) return null;
@@ -172,7 +176,11 @@ Mejora? _mejora(
       porLado: porLado,
     );
   }
+  // Las repeticiones de una serie al fallo no se comparan con las de una
+  // normal, ni en un sentido ni en el otro.
   if (pesoHoy == pesoAntes &&
+      !hoyAlFallo.contains(mejorHoy.numeroSerie) &&
+      !anterior.serieAlFallo(mejorAntes.numeroSerie) &&
       mejorHoy.repeticionesRealizadas > mejorAntes.repeticionesRealizadas) {
     return Mejora(
       ejercicio: nombre,
@@ -217,6 +225,11 @@ Mejora? mejoraDeLaSerie({
   bool porLado = false,
   bool deLaSemanaPasada = false,
   DateTime? fechaAnterior,
+
+  /// Si la de hoy o la de la ultima vez estaban planificadas al fallo: el
+  /// peso se compara igual, las repeticiones no.
+  bool alFallo = false,
+  bool anteriorAlFallo = false,
 }) {
   if (anterior == null) return null;
   final ahora = peso ?? 0;
@@ -232,7 +245,10 @@ Mejora? mejoraDeLaSerie({
       fechaAnterior: fechaAnterior,
     );
   }
-  if (ahora == antes && repeticiones > anterior.repeticionesRealizadas) {
+  if (ahora == antes &&
+      !alFallo &&
+      !anteriorAlFallo &&
+      repeticiones > anterior.repeticionesRealizadas) {
     return Mejora(
       ejercicio: ejercicio,
       tipo: TipoDeMejora.repeticiones,

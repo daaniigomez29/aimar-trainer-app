@@ -266,4 +266,47 @@ void main() {
       );
     });
   });
+
+  test('la referencia sabe qué series eran al fallo', () {
+    final anterior = planningDePrueba(
+      sesiones: [
+        sesionDePrueba(
+          orden: 1,
+          bloques: [
+            bloqueDePrueba(
+              ejercicios: [
+                ejercicioPlanificadoDePrueba(
+                  series: [
+                    serieDePrueba(peso: 60),
+                    serieDePrueba(
+                      id: 'sp-2',
+                      numeroSerie: 2,
+                      peso: 60,
+                      alFallo: true,
+                    ),
+                  ],
+                ).copyWith(
+                  seriesRealizadas: [
+                    SerieRealizada(
+                      id: 'r-1',
+                      ejercicioPlanificadoId: 'ep-1',
+                      numeroSerie: 1,
+                      repeticionesRealizadas: 10,
+                      fechaHoraRegistro: DateTime(2026),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
+      ],
+    );
+    final referencia = referenciasDelDia(
+      anterior: anterior,
+      orden: 1,
+    ).values.single;
+    expect(referencia.serieAlFallo(2), isTrue);
+    expect(referencia.serieAlFallo(1), isFalse);
+  });
 }

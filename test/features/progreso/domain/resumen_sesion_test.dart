@@ -241,4 +241,53 @@ void main() {
     expect(masAntigua.deLaSemanaPasada, isFalse);
     expect(masAntigua.fechaAnterior, DateTime(2026, 9, 14));
   });
+
+  // 25 repeticiones al fallo frente a 8 normales no es "superar la ultima vez"
+  // (Daniel, 2026-12-01).
+  group('series al fallo', () {
+    final antes = SerieRealizada(
+      id: 'r',
+      ejercicioPlanificadoId: 'ep',
+      numeroSerie: 1,
+      repeticionesRealizadas: 8,
+      fechaHoraRegistro: DateTime(2026),
+      pesoReal: 60,
+    );
+
+    test('con el mismo peso, las repeticiones no se comparan', () {
+      expect(
+        mejoraDeLaSerie(
+          ejercicio: 'Banca',
+          repeticiones: 25,
+          peso: 60,
+          anterior: antes,
+          alFallo: true,
+        ),
+        isNull,
+      );
+      expect(
+        mejoraDeLaSerie(
+          ejercicio: 'Banca',
+          repeticiones: 9,
+          peso: 60,
+          anterior: antes,
+          anteriorAlFallo: true,
+        ),
+        isNull,
+      );
+    });
+
+    test('más peso sí es mejorar, aunque sea al fallo', () {
+      expect(
+        mejoraDeLaSerie(
+          ejercicio: 'Banca',
+          repeticiones: 6,
+          peso: 65,
+          anterior: antes,
+          alFallo: true,
+        )?.tipo,
+        TipoDeMejora.peso,
+      );
+    });
+  });
 }

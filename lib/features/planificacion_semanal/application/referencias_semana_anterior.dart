@@ -142,6 +142,10 @@ Map<String, ReferenciaAnterior> referenciasDesdeHistorico(
       minutos: minutos,
       fecha: fecha,
       esSemanaAnterior: false,
+      numerosAlFallo: {
+        for (final fila in deEseDia)
+          if (fila.alFallo) ?fila.numeroSerie,
+      },
     );
   }
   return referencias;

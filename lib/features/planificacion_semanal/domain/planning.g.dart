@@ -181,10 +181,11 @@ _SeriePlanificada _$SeriePlanificadaFromJson(Map<String, dynamic> json) =>
       id: json['id'] as String,
       ejercicioPlanificadoId: json['ejercicio_planificado_id'] as String,
       numeroSerie: (json['numero_serie'] as num).toInt(),
-      repeticionesPlanificadas: (json['repeticiones_planificadas'] as num)
-          .toInt(),
+      repeticionesPlanificadas: (json['repeticiones_planificadas'] as num?)
+          ?.toInt(),
       pesoPlanificado: (json['peso_planificado'] as num?)?.toDouble(),
       rirPlanificado: (json['rir_planificado'] as num?)?.toInt(),
+      alFallo: json['al_fallo'] as bool? ?? false,
     );
 
 Map<String, dynamic> _$SeriePlanificadaToJson(_SeriePlanificada instance) =>
@@ -195,4 +196,5 @@ Map<String, dynamic> _$SeriePlanificadaToJson(_SeriePlanificada instance) =>
       'repeticiones_planificadas': instance.repeticionesPlanificadas,
       'peso_planificado': instance.pesoPlanificado,
       'rir_planificado': instance.rirPlanificado,
+      'al_fallo': instance.alFallo,
     };

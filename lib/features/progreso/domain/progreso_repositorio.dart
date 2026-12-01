@@ -78,6 +78,14 @@ abstract interface class ProgresoRepositorio {
     String clienteId,
   );
 
+  /// **Todo** lo registrado por el cliente dentro del rango, de todos sus
+  /// ejercicios: con ello se pinta la lista de Progreso de una sola consulta,
+  /// en vez de una por ejercicio.
+  Future<Result<List<RegistroProgreso>>> progresoEnRango({
+    required String clienteId,
+    required RangoFechas rango,
+  });
+
   /// Lo registrado de un ejercicio dentro del rango, sin resumir: la metrica se
   /// aplica en el dominio, no en la consulta.
   Future<Result<List<RegistroProgreso>>> progresoDeEjercicio({

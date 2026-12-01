@@ -28,6 +28,12 @@ abstract class RegistroProgreso with _$RegistroProgreso {
     /// `ejercicios`, y **no cambia ningun calculo**: la grafica se dibuja con
     /// los numeros guardados, igual que siempre. Solo sirve para decirlo.
     @Default(false) bool pesoPorLado,
+
+    /// Si la serie se planifico al fallo. Lo saca la vista cruzando la serie
+    /// hecha con su planificada. Sirve para no tratarla como una serie normal:
+    /// 30 repeticiones al fallo disparan el 1RM y una de RIR 0 por definicion
+    /// arrastra el RIR medio.
+    @Default(false) bool alFallo,
   }) = _RegistroProgreso;
 
   factory RegistroProgreso.fromJson(Map<String, dynamic> json) =>
@@ -132,7 +138,10 @@ enum MetricaEjercicio {
             : reps.fold<int>(0, (a, b) => a + b).toDouble();
 
       case MetricaEjercicio.rirMedio:
+        // Las al fallo son RIR 0 por definicion: no dicen lo lejos del fallo
+        // que entrena el cliente, y arrastrarian la media.
         final valores = registrosDeUnDia
+            .where((r) => !r.alFallo)
             .map((r) => r.rirReal)
             .nonNulls
             .toList();

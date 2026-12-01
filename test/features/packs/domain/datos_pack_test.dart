@@ -174,7 +174,13 @@ void main() {
     expect(params['p_orden'], 1);
     expect(params['p_descanso_seg'], 90);
     expect(params['p_series'], [
-      {'numero_serie': 1, 'repeticiones': 8, 'peso': 60.0, 'rir': 2},
+      {
+        'numero_serie': 1,
+        'repeticiones': 8,
+        'peso': 60.0,
+        'rir': 2,
+        'al_fallo': false,
+      },
     ]);
   });
 }

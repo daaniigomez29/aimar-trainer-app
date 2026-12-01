@@ -107,13 +107,15 @@ SeriePlanificada serieDePrueba({
   int repeticiones = 10,
   double? peso,
   int? rir,
+  bool alFallo = false,
 }) => SeriePlanificada(
   id: id,
   ejercicioPlanificadoId: ejercicioPlanificadoId,
   numeroSerie: numeroSerie,
-  repeticionesPlanificadas: repeticiones,
+  repeticionesPlanificadas: alFallo ? null : repeticiones,
   pesoPlanificado: peso,
-  rirPlanificado: rir,
+  rirPlanificado: alFallo ? 0 : rir,
+  alFallo: alFallo,
 );
 
 DatosEjercicioPlanificado datosEjercicio({

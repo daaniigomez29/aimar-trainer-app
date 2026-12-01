@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
-import 'package:aimar_trainer_app/core/presentacion/widgets/avisos.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:aimar_trainer_app/core/enrutado/rutas.dart';
@@ -12,6 +12,7 @@ import 'package:aimar_trainer_app/features/progreso/application/controlador_cont
 import 'package:aimar_trainer_app/features/progreso/application/controlador_progreso.dart';
 import 'package:aimar_trainer_app/features/progreso/domain/datos_progreso.dart';
 import 'package:aimar_trainer_app/features/progreso/domain/medidas.dart';
+import 'package:aimar_trainer_app/features/progreso/presentation/widgets/confirmacion_guardado.dart';
 import 'package:aimar_trainer_app/features/progreso/presentation/widgets/fotos_progreso.dart';
 
 /// Control semanal en dos pasos (`docs/ui-design.md`, 6.3).
@@ -60,6 +61,11 @@ class _PantallaControlSemanalState
   String? _idMedidas;
   String? _idCheckin;
   DateTime? _fechaCargada;
+
+  /// Errores por campo, todos a la vez, y cada uno bajo su campo. Antes un
+  /// valor mal escrito o fuera de rango salia como un unico aviso abajo del
+  /// todo, sin decir que campo era, y obligaba a bajar para verlo.
+  Map<String, String> _errores = const {};
 
   @override
   void dispose() {
@@ -113,17 +119,58 @@ class _PantallaControlSemanalState
     }
   }
 
-  Future<void> _guardarMedidasYContinuar(DateTime fecha) async {
+  /// Lo que hay escrito en las medidas de [fecha].
+  /// Lo escrito en las medidas de [fecha], o `null` si algun campo esta mal,
+  /// dejando marcados **todos** los que lo esten.
+  ///
+  /// Un campo con algo que no es un numero ya no pasa por vacio: antes las
+  /// letras se descartaban sin avisar y el dato no se guardaba.
+  DatosRegistroMedidas? _leerMedidas(DateTime fecha) {
+    final errores = <String, String>{};
+    double? numero(String campo, TextEditingController controlador) {
+      final (:valor, :valido) = _leerNumero(controlador.text);
+      if (!valido) errores[campo] = _noEsUnNumero;
+      return valor;
+    }
+
     final datos = DatosRegistroMedidas(
       clienteId: widget.clienteId,
       fecha: fecha,
-      pesoKg: _comoDouble(_peso.text),
-      pechoCm: _comoDouble(_pecho.text),
-      cinturaCm: _comoDouble(_cintura.text),
-      caderaCm: _comoDouble(_cadera.text),
-      cuadricepsCm: _comoDouble(_cuadriceps.text),
-      brazosCm: _comoDouble(_brazos.text),
+      pesoKg: numero('pesoKg', _peso),
+      pechoCm: numero('pechoCm', _pecho),
+      cinturaCm: numero('cinturaCm', _cintura),
+      caderaCm: numero('caderaCm', _cadera),
+      cuadricepsCm: numero('cuadricepsCm', _cuadriceps),
+      brazosCm: numero('brazosCm', _brazos),
     );
+    for (final error in datos.errores()) {
+      // Si no es un numero, ese es el error que cuenta, no "indica tu peso".
+      errores.putIfAbsent(error.campo!, () => error.mensaje);
+    }
+    setState(() => _errores = errores);
+    return errores.isEmpty ? datos : null;
+  }
+
+  static const String _noEsUnNumero = 'Escribe solo un número, p. ej. 78,5.';
+
+  /// El numero de [texto]: vacio es `null` y valido; con algo que no se
+  /// entiende como numero, `valido` es `false`.
+  static ({double? valor, bool valido}) _leerNumero(String texto) {
+    final limpio = texto.trim();
+    if (limpio.isEmpty) return (valor: null, valido: true);
+    final valor = double.tryParse(limpio.replaceAll(',', '.'));
+    return (valor: valor, valido: valor != null);
+  }
+
+  /// Al tocar un campo marcado, su error se va: ya lo esta corrigiendo.
+  void _alEditar(String campo) {
+    if (!_errores.containsKey(campo)) return;
+    setState(() => _errores = {..._errores}..remove(campo));
+  }
+
+  Future<void> _guardarMedidasYContinuar(DateTime fecha) async {
+    final datos = _leerMedidas(fecha);
+    if (datos == null) return;
 
     final resultado = await ref
         .read(controladorControlSemanalProvider.notifier)
@@ -134,10 +181,17 @@ class _PantallaControlSemanalState
   }
 
   Future<void> _guardarCheckin(DateTime fecha) async {
+    final (:valor, :valido) = _leerNumero(_horasSueno.text);
+    final error = valido
+        ? DatosCheckin.validarHorasSueno(valor)?.mensaje
+        : _noEsUnNumero.replaceFirst('78,5', '7,5');
+    setState(() => _errores = {'horasSueno': ?error});
+    if (error != null) return;
+
     final datos = DatosCheckin(
       clienteId: widget.clienteId,
       fecha: fecha,
-      horasSueno: _comoDouble(_horasSueno.text),
+      horasSueno: valor,
       estres: _estres,
       agujetas: _agujetas,
       fatiga: _fatiga,
@@ -149,11 +203,11 @@ class _PantallaControlSemanalState
         .guardarCheckin(datos);
     if (!mounted || resultado.esFallo) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        duration: Avisos.duracion,
-        content: Text('Control semanal guardado.'),
-      ),
+    // En el centro y no un aviso abajo: con el aviso, el cliente creia que el
+    // boton no habia hecho nada.
+    await mostrarGuardadoConExito(
+      context,
+      texto: 'Check-in guardado correctamente',
     );
   }
 
@@ -201,10 +255,17 @@ class _PantallaControlSemanalState
                 campos: _camposMedidas,
                 registro: medidas,
                 clienteId: widget.clienteId,
+                medidasSinGuardar: () => _leerMedidas(fecha),
+                errores: _errores,
+                onEditar: _alEditar,
                 onCambiarFecha: () => _elegirFecha(fecha),
               )
             : _PasoCheckin(
                 horasSueno: _horasSueno,
+                errorHorasSueno:
+                    _errores['horasSueno'] ??
+                    estado.errorDelCampo('horasSueno'),
+                onEditarHoras: () => _alEditar('horasSueno'),
                 notas: _notas,
                 estres: _estres,
                 agujetas: _agujetas,
@@ -262,7 +323,6 @@ class _PantallaControlSemanalState
               : BotonCta(
                   key: const Key('boton_guardar_checkin'),
                   etiqueta: 'Guardar check-in',
-                  icono: Icons.check,
                   cargando: estado.enCurso,
                   onPulsar: () => _guardarCheckin(fecha),
                 ),
@@ -271,19 +331,21 @@ class _PantallaControlSemanalState
     );
   }
 
-  List<(String, String, TextEditingController, String)> get _camposMedidas => [
-    ('Peso (kg) · obligatorio', 'pesoKg', _peso, 'peso'),
-    ('Pecho (cm)', 'pechoCm', _pecho, 'pecho'),
-    ('Cintura (cm)', 'cinturaCm', _cintura, 'cintura'),
-    ('Cadera (cm)', 'caderaCm', _cadera, 'cadera'),
-    ('Cuádriceps (cm)', 'cuadricepsCm', _cuadriceps, 'cuadriceps'),
-    ('Brazos (cm)', 'brazosCm', _brazos, 'brazos'),
+  /// Nombre (va encima del campo), campo del error, controlador, clave y un
+  /// ejemplo del dato (va dentro, como pista).
+  List<(String, String, TextEditingController, String, String)>
+  get _camposMedidas => [
+    // Sin "obligatorio": ya lo dice el texto de encima, y en una columna
+    // estrecha partia la etiqueta en dos lineas y descuadraba la fila.
+    ('Peso (kg)', 'pesoKg', _peso, 'peso', 'Ej.: 78,5'),
+    ('Pecho (cm)', 'pechoCm', _pecho, 'pecho', 'Ej.: 98'),
+    ('Cintura (cm)', 'cinturaCm', _cintura, 'cintura', 'Ej.: 82'),
+    ('Cadera (cm)', 'caderaCm', _cadera, 'cadera', 'Ej.: 96'),
+    ('Cuádriceps (cm)', 'cuadricepsCm', _cuadriceps, 'cuadriceps', 'Ej.: 55'),
+    ('Brazos (cm)', 'brazosCm', _brazos, 'brazos', 'Ej.: 34'),
   ];
 
   static String _opcional(double? valor) => valor == null ? '' : _numero(valor);
-
-  static double? _comoDouble(String texto) =>
-      double.tryParse(texto.trim().replaceAll(',', '.'));
 }
 
 class _PasoMedidas extends ConsumerWidget {
@@ -293,14 +355,22 @@ class _PasoMedidas extends ConsumerWidget {
     required this.campos,
     required this.registro,
     required this.clienteId,
+    required this.medidasSinGuardar,
+    required this.errores,
+    required this.onEditar,
     required this.onCambiarFecha,
   });
 
   final DateTime fecha;
   final String diaDeControl;
-  final List<(String, String, TextEditingController, String)> campos;
+  final List<(String, String, TextEditingController, String, String)> campos;
   final RegistroMedidas? registro;
   final String clienteId;
+  final DatosRegistroMedidas? Function() medidasSinGuardar;
+
+  /// Por campo (`pesoKg`, `pechoCm`...).
+  final Map<String, String> errores;
+  final ValueChanged<String> onEditar;
   final VoidCallback onCambiarFecha;
 
   @override
@@ -348,18 +418,31 @@ class _PasoMedidas extends ConsumerWidget {
           style: textos.bodySmall,
         ),
         const SizedBox(height: 14),
-        for (final (etiqueta, campo, controlador, clave) in campos) ...[
-          TextField(
-            key: Key('medida_$clave'),
-            controller: controlador,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: InputDecoration(
-              hintText: etiqueta,
-              errorText: estado.errorDelCampo(campo),
-            ),
-          ),
-          const SizedBox(height: 12),
-        ],
+        // En cuadricula: son numeros de 2 o 3 cifras, y a todo el ancho
+        // obligaban a bajar para verlos todos.
+        _Cuadricula(
+          children: [
+            for (final (etiqueta, campo, controlador, clave, ejemplo) in campos)
+              _CampoConNombre(
+                nombre: etiqueta,
+                child: TextField(
+                  key: Key('medida_$clave'),
+                  controller: controlador,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  inputFormatters: [_soloNumeros],
+                  onChanged: (_) => onEditar(campo),
+                  decoration: InputDecoration(
+                    hintText: ejemplo,
+                    errorText: errores[campo] ?? estado.errorDelCampo(campo),
+                    errorMaxLines: 3,
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
         const SizedBox(height: 6),
         // Las fotos no estan en el prototipo, pero si en el dominio (entidad 9):
         // quitarlas seria perder una funcionalidad ya entregada.
@@ -367,6 +450,7 @@ class _PasoMedidas extends ConsumerWidget {
           clienteId: clienteId,
           registro: registro,
           soloLectura: false,
+          medidasSinGuardar: medidasSinGuardar,
         ),
       ],
     );
@@ -383,9 +467,16 @@ class _PasoCheckin extends StatelessWidget {
     required this.onEstres,
     required this.onAgujetas,
     required this.onFatiga,
+    this.errorHorasSueno,
+    this.onEditarHoras,
   });
 
   final TextEditingController horasSueno;
+
+  /// Las horas de sueño son obligatorias (tambien en la base de datos). Sin
+  /// mostrar el error aqui, guardar sin ellas no hacia nada visible.
+  final String? errorHorasSueno;
+  final VoidCallback? onEditarHoras;
   final TextEditingController notas;
   final int estres;
   final int agujetas;
@@ -414,14 +505,28 @@ class _PasoCheckin extends StatelessWidget {
           style: textos.bodySmall,
         ),
         const SizedBox(height: 16),
-        TextField(
-          key: const Key('campo_horas_sueno'),
-          controller: horasSueno,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(
-            hintText: 'Horas de sueno (media de la semana)',
-            suffixText: 'h',
-          ),
+        // Media fila: es un numero de una o dos cifras.
+        _Cuadricula(
+          children: [
+            _CampoConNombre(
+              nombre: 'Horas de sueño (media de la semana)',
+              child: TextField(
+                key: const Key('campo_horas_sueno'),
+                controller: horasSueno,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                inputFormatters: [_soloNumeros],
+                onChanged: (_) => onEditarHoras?.call(),
+                decoration: InputDecoration(
+                  hintText: 'Ej.: 7,5',
+                  suffixText: 'h',
+                  errorText: errorHorasSueno,
+                  errorMaxLines: 3,
+                ),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 18),
         // Escala 1-10, no 0-10: aqui el 1 ya es "nada", al contrario que en el
@@ -454,13 +559,15 @@ class _PasoCheckin extends StatelessWidget {
           onCambio: (v) => onFatiga(v.round()),
         ),
         const SizedBox(height: 10),
-        TextField(
-          key: const Key('campo_notas_checkin'),
-          controller: notas,
-          maxLines: 4,
-          decoration: const InputDecoration(
-            hintText:
-                'Notas (opcional): lesiones, viajes, cambios de rutina...',
+        _CampoConNombre(
+          nombre: 'Notas (opcional)',
+          child: TextField(
+            key: const Key('campo_notas_checkin'),
+            controller: notas,
+            maxLines: 4,
+            decoration: const InputDecoration(
+              hintText: 'Ej.: esta semana he viajado y he dormido peor.',
+            ),
           ),
         ),
       ],
@@ -501,3 +608,53 @@ String _numero(double valor) => valor == valor.roundToDouble()
 String _comoFecha(DateTime fecha) =>
     '${fecha.day.toString().padLeft(2, '0')}/'
     '${fecha.month.toString().padLeft(2, '0')}/${fecha.year}';
+
+/// Un campo con su nombre **encima**, siempre a la vista.
+///
+/// POR QUE: el nombre iba como pista dentro del campo y desaparecia al
+/// escribir; con todo relleno ya no se sabia que era cada numero. La pista
+/// queda para un ejemplo del dato.
+class _CampoConNombre extends StatelessWidget {
+  const _CampoConNombre({required this.nombre, required this.child});
+
+  final String nombre;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(nombre, style: Theme.of(context).textTheme.labelLarge),
+      const SizedBox(height: 6),
+      child,
+    ],
+  );
+}
+
+/// Solo cifras y separador decimal: las letras ni se pueden escribir.
+final _soloNumeros = FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'));
+
+/// Campos en columnas: 2 en el movil, 3 en pantallas mas anchas.
+class _Cuadricula extends StatelessWidget {
+  const _Cuadricula({required this.children});
+
+  final List<Widget> children;
+
+  static const double _separacion = 12;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, limites) {
+      final columnas = limites.maxWidth >= 560 ? 3 : 2;
+      final ancho =
+          (limites.maxWidth - _separacion * (columnas - 1)) / columnas;
+      return Wrap(
+        spacing: _separacion,
+        runSpacing: _separacion,
+        children: [
+          for (final hijo in children) SizedBox(width: ancho, child: hijo),
+        ],
+      );
+    },
+  );
+}

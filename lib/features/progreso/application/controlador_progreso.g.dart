@@ -99,6 +99,107 @@ final class EjerciciosConRegistroFamily extends $Family
   String toString() => r'ejerciciosConRegistroProvider';
 }
 
+/// Todo lo registrado por el cliente en el rango, de todos sus ejercicios:
+/// la lista de Progreso sale de aqui con una sola consulta.
+
+@ProviderFor(progresoEnRango)
+final progresoEnRangoProvider = ProgresoEnRangoFamily._();
+
+/// Todo lo registrado por el cliente en el rango, de todos sus ejercicios:
+/// la lista de Progreso sale de aqui con una sola consulta.
+
+final class ProgresoEnRangoProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<RegistroProgreso>>,
+          List<RegistroProgreso>,
+          FutureOr<List<RegistroProgreso>>
+        >
+    with
+        $FutureModifier<List<RegistroProgreso>>,
+        $FutureProvider<List<RegistroProgreso>> {
+  /// Todo lo registrado por el cliente en el rango, de todos sus ejercicios:
+  /// la lista de Progreso sale de aqui con una sola consulta.
+  ProgresoEnRangoProvider._({
+    required ProgresoEnRangoFamily super.from,
+    required (String, DateTime, DateTime) super.argument,
+  }) : super(
+         retry: null,
+         name: r'progresoEnRangoProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$progresoEnRangoHash();
+
+  @override
+  String toString() {
+    return r'progresoEnRangoProvider'
+        ''
+        '$argument';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<List<RegistroProgreso>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<RegistroProgreso>> create(Ref ref) {
+    final argument = this.argument as (String, DateTime, DateTime);
+    return progresoEnRango(ref, argument.$1, argument.$2, argument.$3);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is ProgresoEnRangoProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$progresoEnRangoHash() => r'199faaca4638e08b47e19bbbb4e0710aad44fd3e';
+
+/// Todo lo registrado por el cliente en el rango, de todos sus ejercicios:
+/// la lista de Progreso sale de aqui con una sola consulta.
+
+final class ProgresoEnRangoFamily extends $Family
+    with
+        $FunctionalFamilyOverride<
+          FutureOr<List<RegistroProgreso>>,
+          (String, DateTime, DateTime)
+        > {
+  ProgresoEnRangoFamily._()
+    : super(
+        retry: null,
+        name: r'progresoEnRangoProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// Todo lo registrado por el cliente en el rango, de todos sus ejercicios:
+  /// la lista de Progreso sale de aqui con una sola consulta.
+
+  ProgresoEnRangoProvider call(
+    String clienteId,
+    DateTime desde,
+    DateTime hasta,
+  ) => ProgresoEnRangoProvider._(
+    argument: (clienteId, desde, hasta),
+    from: this,
+  );
+
+  @override
+  String toString() => r'progresoEnRangoProvider';
+}
+
 /// Lo registrado de un ejercicio en un rango de fechas, sin resumir.
 ///
 /// El rango viaja como dos fechas sueltas y no como [RangoFechas] porque los

@@ -203,9 +203,16 @@ abstract class SeriePlanificada with _$SeriePlanificada {
     required String id,
     required String ejercicioPlanificadoId,
     required int numeroSerie,
-    required int repeticionesPlanificadas,
+
+    /// `null` si la serie es [alFallo]: tantas repeticiones como salgan.
+    int? repeticionesPlanificadas,
     double? pesoPlanificado,
     int? rirPlanificado,
+
+    /// Hasta el fallo: Aimar pone el peso y el cliente hace las que pueda.
+    /// Antes se apuntaba como 100 repeticiones y los clientes creian que
+    /// tenian que llegar a 100 (Daniel, 2026-12-01).
+    @Default(false) bool alFallo,
   }) = _SeriePlanificada;
 
   factory SeriePlanificada.fromJson(Map<String, dynamic> json) =>

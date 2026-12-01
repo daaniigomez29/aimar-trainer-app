@@ -1544,7 +1544,11 @@ as int?,
 /// @nodoc
 mixin _$SeriePlanificada {
 
- String get id; String get ejercicioPlanificadoId; int get numeroSerie; int get repeticionesPlanificadas; double? get pesoPlanificado; int? get rirPlanificado;
+ String get id; String get ejercicioPlanificadoId; int get numeroSerie;/// `null` si la serie es [alFallo]: tantas repeticiones como salgan.
+ int? get repeticionesPlanificadas; double? get pesoPlanificado; int? get rirPlanificado;/// Hasta el fallo: Aimar pone el peso y el cliente hace las que pueda.
+/// Antes se apuntaba como 100 repeticiones y los clientes creian que
+/// tenian que llegar a 100 (Daniel, 2026-12-01).
+ bool get alFallo;
 /// Create a copy of SeriePlanificada
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1558,20 +1562,20 @@ $SeriePlanificadaCopyWith<SeriePlanificada> get copyWith => _$SeriePlanificadaCo
 @override
 bool operator ==(Object other) {
   final _this = this as SeriePlanificada;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SeriePlanificada&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.ejercicioPlanificadoId, _this.ejercicioPlanificadoId) || other.ejercicioPlanificadoId == _this.ejercicioPlanificadoId)&&(identical(other.numeroSerie, _this.numeroSerie) || other.numeroSerie == _this.numeroSerie)&&(identical(other.repeticionesPlanificadas, _this.repeticionesPlanificadas) || other.repeticionesPlanificadas == _this.repeticionesPlanificadas)&&(identical(other.pesoPlanificado, _this.pesoPlanificado) || other.pesoPlanificado == _this.pesoPlanificado)&&(identical(other.rirPlanificado, _this.rirPlanificado) || other.rirPlanificado == _this.rirPlanificado));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SeriePlanificada&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.ejercicioPlanificadoId, _this.ejercicioPlanificadoId) || other.ejercicioPlanificadoId == _this.ejercicioPlanificadoId)&&(identical(other.numeroSerie, _this.numeroSerie) || other.numeroSerie == _this.numeroSerie)&&(identical(other.repeticionesPlanificadas, _this.repeticionesPlanificadas) || other.repeticionesPlanificadas == _this.repeticionesPlanificadas)&&(identical(other.pesoPlanificado, _this.pesoPlanificado) || other.pesoPlanificado == _this.pesoPlanificado)&&(identical(other.rirPlanificado, _this.rirPlanificado) || other.rirPlanificado == _this.rirPlanificado)&&(identical(other.alFallo, _this.alFallo) || other.alFallo == _this.alFallo));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as SeriePlanificada;
-  return Object.hash(runtimeType,_this.id,_this.ejercicioPlanificadoId,_this.numeroSerie,_this.repeticionesPlanificadas,_this.pesoPlanificado,_this.rirPlanificado);
+  return Object.hash(runtimeType,_this.id,_this.ejercicioPlanificadoId,_this.numeroSerie,_this.repeticionesPlanificadas,_this.pesoPlanificado,_this.rirPlanificado,_this.alFallo);
 }
 
 @override
 String toString() {
   final _this = this as SeriePlanificada;
-  return 'SeriePlanificada(id: ${_this.id}, ejercicioPlanificadoId: ${_this.ejercicioPlanificadoId}, numeroSerie: ${_this.numeroSerie}, repeticionesPlanificadas: ${_this.repeticionesPlanificadas}, pesoPlanificado: ${_this.pesoPlanificado}, rirPlanificado: ${_this.rirPlanificado})';
+  return 'SeriePlanificada(id: ${_this.id}, ejercicioPlanificadoId: ${_this.ejercicioPlanificadoId}, numeroSerie: ${_this.numeroSerie}, repeticionesPlanificadas: ${_this.repeticionesPlanificadas}, pesoPlanificado: ${_this.pesoPlanificado}, rirPlanificado: ${_this.rirPlanificado}, alFallo: ${_this.alFallo})';
 }
 
 
@@ -1582,7 +1586,7 @@ abstract mixin class $SeriePlanificadaCopyWith<$Res>  {
   factory $SeriePlanificadaCopyWith(SeriePlanificada value, $Res Function(SeriePlanificada) _then) = _$SeriePlanificadaCopyWithImpl;
 @useResult
 $Res call({
- String id, String ejercicioPlanificadoId, int numeroSerie, int repeticionesPlanificadas, double? pesoPlanificado, int? rirPlanificado
+ String id, String ejercicioPlanificadoId, int numeroSerie, int? repeticionesPlanificadas, double? pesoPlanificado, int? rirPlanificado, bool alFallo
 });
 
 
@@ -1599,15 +1603,16 @@ class _$SeriePlanificadaCopyWithImpl<$Res>
 
 /// Create a copy of SeriePlanificada
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? ejercicioPlanificadoId = null,Object? numeroSerie = null,Object? repeticionesPlanificadas = null,Object? pesoPlanificado = freezed,Object? rirPlanificado = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? ejercicioPlanificadoId = null,Object? numeroSerie = null,Object? repeticionesPlanificadas = freezed,Object? pesoPlanificado = freezed,Object? rirPlanificado = freezed,Object? alFallo = null,}) {
   return _then(SeriePlanificada(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,ejercicioPlanificadoId: null == ejercicioPlanificadoId ? _self.ejercicioPlanificadoId : ejercicioPlanificadoId // ignore: cast_nullable_to_non_nullable
 as String,numeroSerie: null == numeroSerie ? _self.numeroSerie : numeroSerie // ignore: cast_nullable_to_non_nullable
-as int,repeticionesPlanificadas: null == repeticionesPlanificadas ? _self.repeticionesPlanificadas : repeticionesPlanificadas // ignore: cast_nullable_to_non_nullable
-as int,pesoPlanificado: freezed == pesoPlanificado ? _self.pesoPlanificado : pesoPlanificado // ignore: cast_nullable_to_non_nullable
+as int,repeticionesPlanificadas: freezed == repeticionesPlanificadas ? _self.repeticionesPlanificadas : repeticionesPlanificadas // ignore: cast_nullable_to_non_nullable
+as int?,pesoPlanificado: freezed == pesoPlanificado ? _self.pesoPlanificado : pesoPlanificado // ignore: cast_nullable_to_non_nullable
 as double?,rirPlanificado: freezed == rirPlanificado ? _self.rirPlanificado : rirPlanificado // ignore: cast_nullable_to_non_nullable
-as int?,
+as int?,alFallo: null == alFallo ? _self.alFallo : alFallo // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 
@@ -1692,10 +1697,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String ejercicioPlanificadoId,  int numeroSerie,  int repeticionesPlanificadas,  double? pesoPlanificado,  int? rirPlanificado)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String ejercicioPlanificadoId,  int numeroSerie,  int? repeticionesPlanificadas,  double? pesoPlanificado,  int? rirPlanificado,  bool alFallo)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SeriePlanificada() when $default != null:
-return $default(_that.id,_that.ejercicioPlanificadoId,_that.numeroSerie,_that.repeticionesPlanificadas,_that.pesoPlanificado,_that.rirPlanificado);case _:
+return $default(_that.id,_that.ejercicioPlanificadoId,_that.numeroSerie,_that.repeticionesPlanificadas,_that.pesoPlanificado,_that.rirPlanificado,_that.alFallo);case _:
   return orElse();
 
 }
@@ -1713,10 +1718,10 @@ return $default(_that.id,_that.ejercicioPlanificadoId,_that.numeroSerie,_that.re
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String ejercicioPlanificadoId,  int numeroSerie,  int repeticionesPlanificadas,  double? pesoPlanificado,  int? rirPlanificado)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String ejercicioPlanificadoId,  int numeroSerie,  int? repeticionesPlanificadas,  double? pesoPlanificado,  int? rirPlanificado,  bool alFallo)  $default,) {final _that = this;
 switch (_that) {
 case _SeriePlanificada():
-return $default(_that.id,_that.ejercicioPlanificadoId,_that.numeroSerie,_that.repeticionesPlanificadas,_that.pesoPlanificado,_that.rirPlanificado);case _:
+return $default(_that.id,_that.ejercicioPlanificadoId,_that.numeroSerie,_that.repeticionesPlanificadas,_that.pesoPlanificado,_that.rirPlanificado,_that.alFallo);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1733,10 +1738,10 @@ return $default(_that.id,_that.ejercicioPlanificadoId,_that.numeroSerie,_that.re
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String ejercicioPlanificadoId,  int numeroSerie,  int repeticionesPlanificadas,  double? pesoPlanificado,  int? rirPlanificado)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String ejercicioPlanificadoId,  int numeroSerie,  int? repeticionesPlanificadas,  double? pesoPlanificado,  int? rirPlanificado,  bool alFallo)?  $default,) {final _that = this;
 switch (_that) {
 case _SeriePlanificada() when $default != null:
-return $default(_that.id,_that.ejercicioPlanificadoId,_that.numeroSerie,_that.repeticionesPlanificadas,_that.pesoPlanificado,_that.rirPlanificado);case _:
+return $default(_that.id,_that.ejercicioPlanificadoId,_that.numeroSerie,_that.repeticionesPlanificadas,_that.pesoPlanificado,_that.rirPlanificado,_that.alFallo);case _:
   return null;
 
 }
@@ -1748,15 +1753,20 @@ return $default(_that.id,_that.ejercicioPlanificadoId,_that.numeroSerie,_that.re
 @JsonSerializable()
 
 class _SeriePlanificada implements SeriePlanificada {
-  const _SeriePlanificada({required this.id, required this.ejercicioPlanificadoId, required this.numeroSerie, required this.repeticionesPlanificadas, this.pesoPlanificado, this.rirPlanificado});
+  const _SeriePlanificada({required this.id, required this.ejercicioPlanificadoId, required this.numeroSerie, this.repeticionesPlanificadas, this.pesoPlanificado, this.rirPlanificado, this.alFallo = false});
   factory _SeriePlanificada.fromJson(Map<String, dynamic> json) => _$SeriePlanificadaFromJson(json);
 
 @override final  String id;
 @override final  String ejercicioPlanificadoId;
 @override final  int numeroSerie;
-@override final  int repeticionesPlanificadas;
+/// `null` si la serie es [alFallo]: tantas repeticiones como salgan.
+@override final  int? repeticionesPlanificadas;
 @override final  double? pesoPlanificado;
 @override final  int? rirPlanificado;
+/// Hasta el fallo: Aimar pone el peso y el cliente hace las que pueda.
+/// Antes se apuntaba como 100 repeticiones y los clientes creian que
+/// tenian que llegar a 100 (Daniel, 2026-12-01).
+@override@JsonKey() final  bool alFallo;
 
 /// Create a copy of SeriePlanificada
 /// with the given fields replaced by the non-null parameter values.
@@ -1771,18 +1781,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SeriePlanificada&&(identical(other.id, id) || other.id == id)&&(identical(other.ejercicioPlanificadoId, ejercicioPlanificadoId) || other.ejercicioPlanificadoId == ejercicioPlanificadoId)&&(identical(other.numeroSerie, numeroSerie) || other.numeroSerie == numeroSerie)&&(identical(other.repeticionesPlanificadas, repeticionesPlanificadas) || other.repeticionesPlanificadas == repeticionesPlanificadas)&&(identical(other.pesoPlanificado, pesoPlanificado) || other.pesoPlanificado == pesoPlanificado)&&(identical(other.rirPlanificado, rirPlanificado) || other.rirPlanificado == rirPlanificado));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SeriePlanificada&&(identical(other.id, id) || other.id == id)&&(identical(other.ejercicioPlanificadoId, ejercicioPlanificadoId) || other.ejercicioPlanificadoId == ejercicioPlanificadoId)&&(identical(other.numeroSerie, numeroSerie) || other.numeroSerie == numeroSerie)&&(identical(other.repeticionesPlanificadas, repeticionesPlanificadas) || other.repeticionesPlanificadas == repeticionesPlanificadas)&&(identical(other.pesoPlanificado, pesoPlanificado) || other.pesoPlanificado == pesoPlanificado)&&(identical(other.rirPlanificado, rirPlanificado) || other.rirPlanificado == rirPlanificado)&&(identical(other.alFallo, alFallo) || other.alFallo == alFallo));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,ejercicioPlanificadoId,numeroSerie,repeticionesPlanificadas,pesoPlanificado,rirPlanificado);
+    return Object.hash(runtimeType,id,ejercicioPlanificadoId,numeroSerie,repeticionesPlanificadas,pesoPlanificado,rirPlanificado,alFallo);
 }
 
 @override
 String toString() {
-    return 'SeriePlanificada(id: $id, ejercicioPlanificadoId: $ejercicioPlanificadoId, numeroSerie: $numeroSerie, repeticionesPlanificadas: $repeticionesPlanificadas, pesoPlanificado: $pesoPlanificado, rirPlanificado: $rirPlanificado)';
+    return 'SeriePlanificada(id: $id, ejercicioPlanificadoId: $ejercicioPlanificadoId, numeroSerie: $numeroSerie, repeticionesPlanificadas: $repeticionesPlanificadas, pesoPlanificado: $pesoPlanificado, rirPlanificado: $rirPlanificado, alFallo: $alFallo)';
 }
 
 
@@ -1793,7 +1803,7 @@ abstract mixin class _$SeriePlanificadaCopyWith<$Res> implements $SeriePlanifica
   factory _$SeriePlanificadaCopyWith(_SeriePlanificada value, $Res Function(_SeriePlanificada) _then) = __$SeriePlanificadaCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String ejercicioPlanificadoId, int numeroSerie, int repeticionesPlanificadas, double? pesoPlanificado, int? rirPlanificado
+ String id, String ejercicioPlanificadoId, int numeroSerie, int? repeticionesPlanificadas, double? pesoPlanificado, int? rirPlanificado, bool alFallo
 });
 
 
@@ -1810,15 +1820,16 @@ class __$SeriePlanificadaCopyWithImpl<$Res>
 
 /// Create a copy of SeriePlanificada
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? ejercicioPlanificadoId = null,Object? numeroSerie = null,Object? repeticionesPlanificadas = null,Object? pesoPlanificado = freezed,Object? rirPlanificado = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? ejercicioPlanificadoId = null,Object? numeroSerie = null,Object? repeticionesPlanificadas = freezed,Object? pesoPlanificado = freezed,Object? rirPlanificado = freezed,Object? alFallo = null,}) {
   return _then(_SeriePlanificada(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,ejercicioPlanificadoId: null == ejercicioPlanificadoId ? _self.ejercicioPlanificadoId : ejercicioPlanificadoId // ignore: cast_nullable_to_non_nullable
 as String,numeroSerie: null == numeroSerie ? _self.numeroSerie : numeroSerie // ignore: cast_nullable_to_non_nullable
-as int,repeticionesPlanificadas: null == repeticionesPlanificadas ? _self.repeticionesPlanificadas : repeticionesPlanificadas // ignore: cast_nullable_to_non_nullable
-as int,pesoPlanificado: freezed == pesoPlanificado ? _self.pesoPlanificado : pesoPlanificado // ignore: cast_nullable_to_non_nullable
+as int,repeticionesPlanificadas: freezed == repeticionesPlanificadas ? _self.repeticionesPlanificadas : repeticionesPlanificadas // ignore: cast_nullable_to_non_nullable
+as int?,pesoPlanificado: freezed == pesoPlanificado ? _self.pesoPlanificado : pesoPlanificado // ignore: cast_nullable_to_non_nullable
 as double?,rirPlanificado: freezed == rirPlanificado ? _self.rirPlanificado : rirPlanificado // ignore: cast_nullable_to_non_nullable
-as int?,
+as int?,alFallo: null == alFallo ? _self.alFallo : alFallo // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 

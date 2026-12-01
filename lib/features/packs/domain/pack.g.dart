@@ -68,9 +68,10 @@ _PackSerie _$PackSerieFromJson(Map<String, dynamic> json) => _PackSerie(
   id: json['id'] as String,
   packEjercicioId: json['pack_ejercicio_id'] as String,
   numeroSerie: (json['numero_serie'] as num).toInt(),
-  repeticiones: (json['repeticiones'] as num).toInt(),
+  repeticiones: (json['repeticiones'] as num?)?.toInt(),
   peso: (json['peso'] as num?)?.toDouble(),
   rir: (json['rir'] as num?)?.toInt(),
+  alFallo: json['al_fallo'] as bool? ?? false,
 );
 
 Map<String, dynamic> _$PackSerieToJson(_PackSerie instance) =>
@@ -81,4 +82,5 @@ Map<String, dynamic> _$PackSerieToJson(_PackSerie instance) =>
       'repeticiones': instance.repeticiones,
       'peso': instance.peso,
       'rir': instance.rir,
+      'al_fallo': instance.alFallo,
     };

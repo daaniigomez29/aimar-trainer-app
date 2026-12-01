@@ -105,9 +105,12 @@ abstract class PackSerie with _$PackSerie {
     required String id,
     required String packEjercicioId,
     required int numeroSerie,
-    required int repeticiones,
+
+    /// `null` si la serie es [alFallo].
+    int? repeticiones,
     double? peso,
     int? rir,
+    @Default(false) bool alFallo,
   }) = _PackSerie;
 
   factory PackSerie.fromJson(Map<String, dynamic> json) =>

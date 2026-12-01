@@ -48,4 +48,4 @@ final class EnrutadorProvider
   }
 }
 
-String _$enrutadorHash() => r'6ed10dad2343cc2c4165a9877028401a99648d57';
+String _$enrutadorHash() => r'985fb50ff875e0436891fff5c58b8ed92dcc738c';

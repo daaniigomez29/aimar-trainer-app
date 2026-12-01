@@ -336,6 +336,72 @@ void main() {
     expect(capturado.series.first.rir, 2);
   });
 
+  // Antes se escribian 100 repeticiones y los clientes creian que tenian que
+  // llegar a 100 (Daniel, 2026-12-01).
+  testWidgets('una serie se marca al fallo y se guarda sin repeticiones', (
+    tester,
+  ) async {
+    when(() => planning.crearEjercicioPlanificado(any()))
+        .thenAnswer((_) async => Success(ejercicioPlanificadoDePrueba()));
+
+    await montar(tester);
+    await elegir(tester, 'Press banca');
+    await tester.tap(find.byKey(const Key('al_fallo_0')));
+    await tester.pump();
+
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('campo_reps_0')),
+        matching: find.text('Al fallo'),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.ensureVisible(
+      find.byKey(const Key('boton_guardar_ejercicio_planificado')),
+    );
+    await tester.tap(
+      find.byKey(const Key('boton_guardar_ejercicio_planificado')),
+    );
+    await tester.pumpAndSettle();
+
+    final datos =
+        verify(() => planning.crearEjercicioPlanificado(captureAny()))
+                .captured
+                .single
+            as DatosEjercicioPlanificado;
+    expect(datos.series.single.alFallo, isTrue);
+    expect(datos.series.single.aJsonDeRpc()['repeticiones'], isNull);
+  });
+
+  testWidgets('al editar una al fallo, sigue al fallo', (tester) async {
+    await montar(
+      tester,
+      previo: ejercicioPlanificadoDePrueba(
+        ejercicio: fuerza,
+        series: [
+          serieDePrueba(peso: 80),
+          serieDePrueba(id: 'sp-2', numeroSerie: 2, peso: 80, alFallo: true),
+        ],
+      ),
+    );
+
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('campo_reps_1')),
+        matching: find.text('Al fallo'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const Key('campo_reps_0')))
+          .controller
+          ?.text,
+      '10',
+    );
+  });
+
   testWidgets('al editar llegan las series que ya tenía', (tester) async {
     await montar(tester, previo: conTresSeries());
 

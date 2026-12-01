@@ -283,7 +283,8 @@ class SerieDeReferencia {
   final int repeticiones;
   final int? rir;
 
-  double get rmEstimado => rmEpley(peso, repeticiones);
+  /// `null` con mas de [repeticionesMaximasParaRm] repeticiones.
+  double? get rmEstimado => rmEstimadoDe(peso, repeticiones);
 }
 
 /// De donde partio un ejercicio y donde ha acabado.
@@ -310,10 +311,26 @@ class InicioFinal {
 
   double get diferenciaKg => fin.peso - inicio.peso;
   double get diferenciaPct => diferenciaKg / inicio.peso * 100;
-  double get diferenciaRm => fin.rmEstimado - inicio.rmEstimado;
+  double? get diferenciaRm => switch ((fin.rmEstimado, inicio.rmEstimado)) {
+    (final a?, final b?) => a - b,
+    _ => null,
+  };
 }
 
 double rmEpley(double peso, int repeticiones) => peso * (1 + repeticiones / 30);
+
+/// Por encima de esto, Epley deja de ser fiable y el 1RM sale disparado. Pasa
+/// sobre todo con las series al fallo: 30 repeticiones con 40 kg darian un 1RM
+/// de 80 kg (Daniel, 2026-12-01). Vale para cualquier serie, al fallo o no: una
+/// al fallo de 6 a 10 repeticiones es, de hecho, la mejor estimacion posible.
+const int repeticionesMaximasParaRm = 12;
+
+/// El 1RM de Epley, o `null` si la serie tiene demasiadas repeticiones para
+/// estimarlo.
+double? rmEstimadoDe(double peso, int repeticiones) =>
+    repeticiones <= repeticionesMaximasParaRm
+    ? rmEpley(peso, repeticiones)
+    : null;
 
 /// Calcula el informe de [plannings], en el orden que sea: se ordenan aqui.
 InformeProgresion calcularInforme(List<PlanningSemanal> plannings) {
@@ -426,14 +443,24 @@ ResumenSemana _resumir(PlanningSemanal planning) {
       seriesPlanificadas++;
       final hecha = _realizadaDe(ep, plan);
       if (esFuerza) {
-        volumenPlanificado +=
-            (plan.pesoPlanificado ?? 0) * plan.repeticionesPlanificadas * lado;
-        if (plan.rirPlanificado case final rir?) rirsPlanificados.add(rir);
+        // Al fallo no hay repeticiones planificadas: cuentan las que hizo,
+        // para que planificado y real coincidan y no salga una desviacion
+        // que no existe. Sin hacer, nada.
+        final repeticiones = plan.alFallo
+            ? hecha?.repeticionesRealizadas ?? 0
+            : plan.repeticionesPlanificadas ?? 0;
+        volumenPlanificado += (plan.pesoPlanificado ?? 0) * repeticiones * lado;
+        // Al fallo es RIR 0 por definicion, no una decision: fuera de la media.
+        if (!plan.alFallo) {
+          if (plan.rirPlanificado case final rir?) rirsPlanificados.add(rir);
+        }
       }
       if (hecha == null) continue;
 
       seriesHechas++;
-      if (hecha.repeticionesRealizadas == plan.repeticionesPlanificadas &&
+      // Una al fallo no se puede "copiar del plan": no tiene repeticiones.
+      if (!plan.alFallo &&
+          hecha.repeticionesRealizadas == plan.repeticionesPlanificadas &&
           hecha.pesoReal == plan.pesoPlanificado &&
           hecha.rirReal == plan.rirPlanificado) {
         identicas++;
@@ -441,7 +468,9 @@ ResumenSemana _resumir(PlanningSemanal planning) {
       if (esFuerza) {
         volumenReal +=
             (hecha.pesoReal ?? 0) * hecha.repeticionesRealizadas * lado;
-        if (hecha.rirReal case final rir?) rirsReales.add(rir);
+        if (!plan.alFallo) {
+          if (hecha.rirReal case final rir?) rirsReales.add(rir);
+        }
       }
     }
   }
@@ -491,7 +520,7 @@ List<SemanaDeEjercicio> _semanasDe(List<_Apariciones> apariciones) {
             pesoReal = _mayor(pesoReal, hecha.pesoReal);
             if (hecha.pesoReal case final peso?) {
               volumen += peso * hecha.repeticionesRealizadas * lado;
-              rm = _mayor(rm, rmEpley(peso, hecha.repeticionesRealizadas));
+              rm = _mayor(rm, rmEstimadoDe(peso, hecha.repeticionesRealizadas));
             }
           }
         }
@@ -510,8 +539,9 @@ List<SemanaDeEjercicio> _semanasDe(List<_Apariciones> apariciones) {
 
 SerieDeReferencia? _inicio(List<_Apariciones> apariciones) {
   for (final aparicion in apariciones) {
+    // Las al fallo no sirven de punto de partida: no tienen repeticiones.
     final conPeso = aparicion.ejercicio.series
-        .where((s) => s.pesoPlanificado != null)
+        .where((s) => s.pesoPlanificado != null && !s.alFallo)
         .toList();
     if (conPeso.isEmpty) continue;
     // Las apariciones van por semana: la primera con peso es la de partida.
@@ -519,15 +549,15 @@ SerieDeReferencia? _inicio(List<_Apariciones> apariciones) {
     final mismaSemana = apariciones
         .where((a) => a.planning.fechaInicio == aparicion.planning.fechaInicio)
         .expand((a) => a.ejercicio.series)
-        .where((s) => s.pesoPlanificado != null)
+        .where((s) => s.pesoPlanificado != null && !s.alFallo)
         .toList();
     final mejor = mismaSemana.reduce(
       (a, b) =>
           _comparar(
                 a.pesoPlanificado!,
-                a.repeticionesPlanificadas,
+                a.repeticionesPlanificadas!,
                 b.pesoPlanificado!,
-                b.repeticionesPlanificadas,
+                b.repeticionesPlanificadas!,
               ) >=
               0
           ? a
@@ -536,7 +566,7 @@ SerieDeReferencia? _inicio(List<_Apariciones> apariciones) {
     return SerieDeReferencia(
       fecha: aparicion.planning.fechaInicio,
       peso: mejor.pesoPlanificado!,
-      repeticiones: mejor.repeticionesPlanificadas,
+      repeticiones: mejor.repeticionesPlanificadas!,
       rir: mejor.rirPlanificado,
     );
   }

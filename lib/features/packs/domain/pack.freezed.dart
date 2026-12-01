@@ -647,7 +647,8 @@ $EjercicioCopyWith<$Res>? get ejercicio {
 /// @nodoc
 mixin _$PackSerie {
 
- String get id; String get packEjercicioId; int get numeroSerie; int get repeticiones; double? get peso; int? get rir;
+ String get id; String get packEjercicioId; int get numeroSerie;/// `null` si la serie es [alFallo].
+ int? get repeticiones; double? get peso; int? get rir; bool get alFallo;
 /// Create a copy of PackSerie
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -661,20 +662,20 @@ $PackSerieCopyWith<PackSerie> get copyWith => _$PackSerieCopyWithImpl<PackSerie>
 @override
 bool operator ==(Object other) {
   final _this = this as PackSerie;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PackSerie&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.packEjercicioId, _this.packEjercicioId) || other.packEjercicioId == _this.packEjercicioId)&&(identical(other.numeroSerie, _this.numeroSerie) || other.numeroSerie == _this.numeroSerie)&&(identical(other.repeticiones, _this.repeticiones) || other.repeticiones == _this.repeticiones)&&(identical(other.peso, _this.peso) || other.peso == _this.peso)&&(identical(other.rir, _this.rir) || other.rir == _this.rir));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PackSerie&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.packEjercicioId, _this.packEjercicioId) || other.packEjercicioId == _this.packEjercicioId)&&(identical(other.numeroSerie, _this.numeroSerie) || other.numeroSerie == _this.numeroSerie)&&(identical(other.repeticiones, _this.repeticiones) || other.repeticiones == _this.repeticiones)&&(identical(other.peso, _this.peso) || other.peso == _this.peso)&&(identical(other.rir, _this.rir) || other.rir == _this.rir)&&(identical(other.alFallo, _this.alFallo) || other.alFallo == _this.alFallo));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as PackSerie;
-  return Object.hash(runtimeType,_this.id,_this.packEjercicioId,_this.numeroSerie,_this.repeticiones,_this.peso,_this.rir);
+  return Object.hash(runtimeType,_this.id,_this.packEjercicioId,_this.numeroSerie,_this.repeticiones,_this.peso,_this.rir,_this.alFallo);
 }
 
 @override
 String toString() {
   final _this = this as PackSerie;
-  return 'PackSerie(id: ${_this.id}, packEjercicioId: ${_this.packEjercicioId}, numeroSerie: ${_this.numeroSerie}, repeticiones: ${_this.repeticiones}, peso: ${_this.peso}, rir: ${_this.rir})';
+  return 'PackSerie(id: ${_this.id}, packEjercicioId: ${_this.packEjercicioId}, numeroSerie: ${_this.numeroSerie}, repeticiones: ${_this.repeticiones}, peso: ${_this.peso}, rir: ${_this.rir}, alFallo: ${_this.alFallo})';
 }
 
 
@@ -685,7 +686,7 @@ abstract mixin class $PackSerieCopyWith<$Res>  {
   factory $PackSerieCopyWith(PackSerie value, $Res Function(PackSerie) _then) = _$PackSerieCopyWithImpl;
 @useResult
 $Res call({
- String id, String packEjercicioId, int numeroSerie, int repeticiones, double? peso, int? rir
+ String id, String packEjercicioId, int numeroSerie, int? repeticiones, double? peso, int? rir, bool alFallo
 });
 
 
@@ -702,15 +703,16 @@ class _$PackSerieCopyWithImpl<$Res>
 
 /// Create a copy of PackSerie
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? packEjercicioId = null,Object? numeroSerie = null,Object? repeticiones = null,Object? peso = freezed,Object? rir = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? packEjercicioId = null,Object? numeroSerie = null,Object? repeticiones = freezed,Object? peso = freezed,Object? rir = freezed,Object? alFallo = null,}) {
   return _then(PackSerie(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,packEjercicioId: null == packEjercicioId ? _self.packEjercicioId : packEjercicioId // ignore: cast_nullable_to_non_nullable
 as String,numeroSerie: null == numeroSerie ? _self.numeroSerie : numeroSerie // ignore: cast_nullable_to_non_nullable
-as int,repeticiones: null == repeticiones ? _self.repeticiones : repeticiones // ignore: cast_nullable_to_non_nullable
-as int,peso: freezed == peso ? _self.peso : peso // ignore: cast_nullable_to_non_nullable
+as int,repeticiones: freezed == repeticiones ? _self.repeticiones : repeticiones // ignore: cast_nullable_to_non_nullable
+as int?,peso: freezed == peso ? _self.peso : peso // ignore: cast_nullable_to_non_nullable
 as double?,rir: freezed == rir ? _self.rir : rir // ignore: cast_nullable_to_non_nullable
-as int?,
+as int?,alFallo: null == alFallo ? _self.alFallo : alFallo // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 
@@ -795,10 +797,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String packEjercicioId,  int numeroSerie,  int repeticiones,  double? peso,  int? rir)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String packEjercicioId,  int numeroSerie,  int? repeticiones,  double? peso,  int? rir,  bool alFallo)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PackSerie() when $default != null:
-return $default(_that.id,_that.packEjercicioId,_that.numeroSerie,_that.repeticiones,_that.peso,_that.rir);case _:
+return $default(_that.id,_that.packEjercicioId,_that.numeroSerie,_that.repeticiones,_that.peso,_that.rir,_that.alFallo);case _:
   return orElse();
 
 }
@@ -816,10 +818,10 @@ return $default(_that.id,_that.packEjercicioId,_that.numeroSerie,_that.repeticio
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String packEjercicioId,  int numeroSerie,  int repeticiones,  double? peso,  int? rir)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String packEjercicioId,  int numeroSerie,  int? repeticiones,  double? peso,  int? rir,  bool alFallo)  $default,) {final _that = this;
 switch (_that) {
 case _PackSerie():
-return $default(_that.id,_that.packEjercicioId,_that.numeroSerie,_that.repeticiones,_that.peso,_that.rir);case _:
+return $default(_that.id,_that.packEjercicioId,_that.numeroSerie,_that.repeticiones,_that.peso,_that.rir,_that.alFallo);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -836,10 +838,10 @@ return $default(_that.id,_that.packEjercicioId,_that.numeroSerie,_that.repeticio
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String packEjercicioId,  int numeroSerie,  int repeticiones,  double? peso,  int? rir)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String packEjercicioId,  int numeroSerie,  int? repeticiones,  double? peso,  int? rir,  bool alFallo)?  $default,) {final _that = this;
 switch (_that) {
 case _PackSerie() when $default != null:
-return $default(_that.id,_that.packEjercicioId,_that.numeroSerie,_that.repeticiones,_that.peso,_that.rir);case _:
+return $default(_that.id,_that.packEjercicioId,_that.numeroSerie,_that.repeticiones,_that.peso,_that.rir,_that.alFallo);case _:
   return null;
 
 }
@@ -851,15 +853,17 @@ return $default(_that.id,_that.packEjercicioId,_that.numeroSerie,_that.repeticio
 @JsonSerializable()
 
 class _PackSerie implements PackSerie {
-  const _PackSerie({required this.id, required this.packEjercicioId, required this.numeroSerie, required this.repeticiones, this.peso, this.rir});
+  const _PackSerie({required this.id, required this.packEjercicioId, required this.numeroSerie, this.repeticiones, this.peso, this.rir, this.alFallo = false});
   factory _PackSerie.fromJson(Map<String, dynamic> json) => _$PackSerieFromJson(json);
 
 @override final  String id;
 @override final  String packEjercicioId;
 @override final  int numeroSerie;
-@override final  int repeticiones;
+/// `null` si la serie es [alFallo].
+@override final  int? repeticiones;
 @override final  double? peso;
 @override final  int? rir;
+@override@JsonKey() final  bool alFallo;
 
 /// Create a copy of PackSerie
 /// with the given fields replaced by the non-null parameter values.
@@ -874,18 +878,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PackSerie&&(identical(other.id, id) || other.id == id)&&(identical(other.packEjercicioId, packEjercicioId) || other.packEjercicioId == packEjercicioId)&&(identical(other.numeroSerie, numeroSerie) || other.numeroSerie == numeroSerie)&&(identical(other.repeticiones, repeticiones) || other.repeticiones == repeticiones)&&(identical(other.peso, peso) || other.peso == peso)&&(identical(other.rir, rir) || other.rir == rir));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PackSerie&&(identical(other.id, id) || other.id == id)&&(identical(other.packEjercicioId, packEjercicioId) || other.packEjercicioId == packEjercicioId)&&(identical(other.numeroSerie, numeroSerie) || other.numeroSerie == numeroSerie)&&(identical(other.repeticiones, repeticiones) || other.repeticiones == repeticiones)&&(identical(other.peso, peso) || other.peso == peso)&&(identical(other.rir, rir) || other.rir == rir)&&(identical(other.alFallo, alFallo) || other.alFallo == alFallo));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,packEjercicioId,numeroSerie,repeticiones,peso,rir);
+    return Object.hash(runtimeType,id,packEjercicioId,numeroSerie,repeticiones,peso,rir,alFallo);
 }
 
 @override
 String toString() {
-    return 'PackSerie(id: $id, packEjercicioId: $packEjercicioId, numeroSerie: $numeroSerie, repeticiones: $repeticiones, peso: $peso, rir: $rir)';
+    return 'PackSerie(id: $id, packEjercicioId: $packEjercicioId, numeroSerie: $numeroSerie, repeticiones: $repeticiones, peso: $peso, rir: $rir, alFallo: $alFallo)';
 }
 
 
@@ -896,7 +900,7 @@ abstract mixin class _$PackSerieCopyWith<$Res> implements $PackSerieCopyWith<$Re
   factory _$PackSerieCopyWith(_PackSerie value, $Res Function(_PackSerie) _then) = __$PackSerieCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String packEjercicioId, int numeroSerie, int repeticiones, double? peso, int? rir
+ String id, String packEjercicioId, int numeroSerie, int? repeticiones, double? peso, int? rir, bool alFallo
 });
 
 
@@ -913,15 +917,16 @@ class __$PackSerieCopyWithImpl<$Res>
 
 /// Create a copy of PackSerie
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? packEjercicioId = null,Object? numeroSerie = null,Object? repeticiones = null,Object? peso = freezed,Object? rir = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? packEjercicioId = null,Object? numeroSerie = null,Object? repeticiones = freezed,Object? peso = freezed,Object? rir = freezed,Object? alFallo = null,}) {
   return _then(_PackSerie(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,packEjercicioId: null == packEjercicioId ? _self.packEjercicioId : packEjercicioId // ignore: cast_nullable_to_non_nullable
 as String,numeroSerie: null == numeroSerie ? _self.numeroSerie : numeroSerie // ignore: cast_nullable_to_non_nullable
-as int,repeticiones: null == repeticiones ? _self.repeticiones : repeticiones // ignore: cast_nullable_to_non_nullable
-as int,peso: freezed == peso ? _self.peso : peso // ignore: cast_nullable_to_non_nullable
+as int,repeticiones: freezed == repeticiones ? _self.repeticiones : repeticiones // ignore: cast_nullable_to_non_nullable
+as int?,peso: freezed == peso ? _self.peso : peso // ignore: cast_nullable_to_non_nullable
 as double?,rir: freezed == rir ? _self.rir : rir // ignore: cast_nullable_to_non_nullable
-as int?,
+as int?,alFallo: null == alFallo ? _self.alFallo : alFallo // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 

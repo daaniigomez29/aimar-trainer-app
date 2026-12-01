@@ -813,7 +813,7 @@ pw.Widget _grupo(String nombre, List<InicioFinal> ejercicios) {
               serie(e.fin.peso, e.fin.repeticiones, porLado: e.pesoPorLado),
               diferencia(e.diferenciaKg, unidad: 'kg'),
               diferencia(e.diferenciaPct),
-              '${kg(e.inicio.rmEstimado)} a ${kg(e.fin.rmEstimado)}',
+              '${_rm(e.inicio.rmEstimado)} a ${_rm(e.fin.rmEstimado)}',
             ],
         ],
       ),
@@ -846,3 +846,6 @@ pw.Widget _notas() => pw.Column(
 );
 
 String _dos(int n) => n.toString().padLeft(2, '0');
+
+/// Un guion cuando la serie tiene demasiadas repeticiones para estimar el 1RM.
+String _rm(double? valor) => valor == null ? '-' : kg(valor);

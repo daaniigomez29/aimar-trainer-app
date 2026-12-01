@@ -250,4 +250,90 @@ void main() {
       expect(mesociclos.map((m) => m.numero), [2, 3]);
     });
   });
+
+  // "Al fallo" no tiene repeticiones planificadas (Daniel, 2026-12-01). El
+  // informe no puede multiplicar por un numero que no existe, ni contarla como
+  // "identica al plan", ni meter su RIR 0 forzado en la media.
+  group('series al fallo', () {
+    final banca = ejercicioDePrueba(id: 'ej-banca', nombre: 'Banca');
+    SerieRealizada hecha(int numero, int reps, int rir) => SerieRealizada(
+      id: 'r$numero',
+      ejercicioPlanificadoId: 'ep-f',
+      numeroSerie: numero,
+      repeticionesRealizadas: reps,
+      fechaHoraRegistro: DateTime(2026),
+      pesoReal: 40,
+      rirReal: rir,
+    );
+    InformeProgresion conAlFallo({required bool hecha2}) => calcularInforme([
+      planningDePrueba(
+        id: 'p-f',
+        fechaInicio: DateTime(2026, 11, 2),
+        sesiones: [
+          sesionDePrueba(
+            id: 's-f',
+            planningId: 'p-f',
+            fechaRealizada: DateTime(2026, 11, 3),
+            bloques: [
+              bloqueDePrueba(
+                id: 'b-f',
+                sesionId: 's-f',
+                ejercicios: [
+                  ejercicioPlanificadoDePrueba(
+                    id: 'ep-f',
+                    bloqueId: 'b-f',
+                    ejercicio: banca,
+                    series: [
+                      serieDePrueba(
+                        id: 'f1',
+                        ejercicioPlanificadoId: 'ep-f',
+                        repeticiones: 10,
+                        peso: 40,
+                        rir: 2,
+                      ),
+                      serieDePrueba(
+                        id: 'f2',
+                        ejercicioPlanificadoId: 'ep-f',
+                        numeroSerie: 2,
+                        peso: 40,
+                        alFallo: true,
+                      ),
+                    ],
+                  ).copyWith(
+                    seriesRealizadas: [
+                      hecha(1, 10, 2),
+                      if (hecha2) hecha(2, 30, 0),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    ]);
+
+    test('el volumen planificado toma las repeticiones que hizo', () {
+      final semana = conAlFallo(hecha2: true).semanas.single;
+      // 40x10 + 40x30, igual que lo real: no hay desviacion que no existe.
+      expect(semana.volumenPlanificado, 1600);
+      expect(semana.volumenReal, 1600);
+    });
+
+    test('sin hacer, la al fallo no suma volumen planificado', () {
+      expect(conAlFallo(hecha2: false).semanas.single.volumenPlanificado, 400);
+    });
+
+    test('no cuenta como idéntica al plan ni entra en el RIR medio', () {
+      final semana = conAlFallo(hecha2: true).semanas.single;
+      expect(semana.seriesIdenticasAlPlan, 1);
+      expect(semana.rirMedioPlanificado, 2);
+      expect(semana.rirMedioReal, 2);
+    });
+
+    test('30 repeticiones no dan 1RM', () {
+      expect(rmEstimadoDe(40, 30), isNull);
+      expect(rmEstimadoDe(40, 12), closeTo(56, 0.001));
+    });
+  });
 }

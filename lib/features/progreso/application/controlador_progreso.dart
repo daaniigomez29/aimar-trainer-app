@@ -23,6 +23,27 @@ Future<List<EjercicioConRegistro>> ejerciciosConRegistro(
   };
 }
 
+/// Todo lo registrado por el cliente en el rango, de todos sus ejercicios:
+/// la lista de Progreso sale de aqui con una sola consulta.
+@riverpod
+Future<List<RegistroProgreso>> progresoEnRango(
+  Ref ref,
+  String clienteId,
+  DateTime desde,
+  DateTime hasta,
+) async {
+  final resultado = await ref
+      .watch(progresoRepositorioProvider)
+      .progresoEnRango(
+        clienteId: clienteId,
+        rango: RangoFechas(desde: desde, hasta: hasta),
+      );
+  return switch (resultado) {
+    Success(:final valor) => valor,
+    Failure(:final error) => throw error,
+  };
+}
+
 /// Lo registrado de un ejercicio en un rango de fechas, sin resumir.
 ///
 /// El rango viaja como dos fechas sueltas y no como [RangoFechas] porque los

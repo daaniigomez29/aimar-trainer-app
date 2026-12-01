@@ -80,7 +80,7 @@ fallando en `supabase link`.
 | — | Despliegue en la nube (Supabase + Vercel + CI/CD) | **Hecho y en uso** |
 
 Verificación actual: `supabase db reset` aplica **29 migraciones** limpias (la 30, `packs_varios_tipos`, probada con `migration up` sobre datos, aun no con un reset),
-`./scripts/probar_local.sh` da **204/204**, `flutter test` **700**,
+`./scripts/probar_local.sh` da **204/204**, `flutter test` **807**,
 `dart analyze --fatal-infos` sin incidencias.
 
 Para que el script llegue a las Edge Functions hace falta **también**
@@ -378,6 +378,16 @@ Cada una costó una depuración; están todas verificadas contra Supabase local.
     lleva a `/assets/`. Cada despliegue son URLs nuevas. **Regla**: nada con
     nombre fijo puede llevar `immutable`; si se anade algo cacheado a largo
     plazo, que vaya bajo `/v/`.
+- **Un `check` que da `null` pasa.** `check ((al_fallo and reps is null) or
+  (not al_fallo and reps > 0))` dejaba entrar una serie normal **sin**
+  repeticiones: `null > 0` es `null`, `false or null` es `null`, y Postgres
+  solo rechaza un check que da `false`. Se vio probando la migracion de
+  series al fallo en local (2026-12-01). **Regla**: en un check con columnas
+  que admiten `null`, `coalesce(..., false)` o un `case`.
+- **`grep -c $'\r'` no detecta CRLF en esta shell** (Git Bash en Windows): da
+  0 en archivos que si lo tienen. Para saber los finales de linea, `git
+  ls-files --eol` (columna `w/`). Hay ~36 archivos con CRLF en la copia de
+  trabajo, ya de antes; git los normaliza a LF al hacer commit.
 
 ## Decisiones tomadas (no reabrir sin motivo)
 
@@ -744,6 +754,18 @@ Cada una costó una depuración; están todas verificadas contra Supabase local.
   `GoRouter` encima (y en esta versión de go_router no hay `maybeOf`).
 - **Medidas y check-in no comparten guardado**: dos formularios, dos botones, dos
   operaciones. Es lo que dice el modelo de dominio, no una limitación.
+- **Series al fallo (2026-12-01)**: columna `al_fallo` en la serie planificada
+  y en la del pack, **por serie**, con las repeticiones a `null` (nunca 0: un 0
+  multiplicaria por cero cualquier calculo que no lo conociera) y RIR 0. Lo
+  que registra el cliente no cambia; la vista de progreso sabe si una serie
+  era al fallo cruzandola con su planificada por numero (una serie de mas
+  cuenta como normal). En los calculos: el 1RM solo con series de **12
+  repeticiones o menos** (cualquier serie), el RIR medio sin las al fallo,
+  el volumen y las repeticiones **si** las cuentan (es trabajo real) pero los
+  dias se marcan en la grafica, "superaste la ultima vez" no compara
+  repeticiones si una de las dos era al fallo, y en el informe el volumen
+  planificado de una al fallo toma las repeticiones hechas. Sin minimo de
+  repeticiones (decision de Daniel).
 
 ## Pendientes abiertos
 

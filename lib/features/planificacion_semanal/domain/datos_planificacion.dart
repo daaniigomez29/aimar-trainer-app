@@ -190,6 +190,7 @@ class DatosSerie {
     required this.repeticiones,
     this.peso,
     this.rir,
+    this.alFallo = false,
   });
 
   static const int rirMinimo = 0;
@@ -198,12 +199,18 @@ class DatosSerie {
   static const int repeticionesMaximas = 999;
 
   final int numeroSerie;
-  final int repeticiones;
+
+  /// `null` si la serie es [alFallo]. Si no, obligatorias y mayores que cero.
+  final int? repeticiones;
   final double? peso;
   final int? rir;
 
-  static ErrorValidacion? validarRepeticiones(int repeticiones) {
-    if (repeticiones <= 0) {
+  /// Hasta el fallo: sin repeticiones, y con RIR 0 por definicion (la base de
+  /// datos tambien lo comprueba).
+  final bool alFallo;
+
+  static ErrorValidacion? validarRepeticiones(int? repeticiones) {
+    if (repeticiones == null || repeticiones <= 0) {
       return const ErrorValidacion(
         'Las repeticiones deben ser mayores que cero.',
         campo: 'repeticiones',
@@ -248,7 +255,19 @@ class DatosSerie {
   }
 
   ErrorValidacion? validar() =>
-      validarRepeticiones(repeticiones) ?? validarPeso(peso) ?? validarRir(rir);
+      (alFallo ? _validarAlFallo() : validarRepeticiones(repeticiones)) ??
+      validarPeso(peso) ??
+      validarRir(rir);
+
+  ErrorValidacion? _validarAlFallo() {
+    if (rir != null && rir != 0) {
+      return const ErrorValidacion(
+        'Una serie al fallo es RIR 0.',
+        campo: 'rir',
+      );
+    }
+    return null;
+  }
 
   /// La forma que esperan las RPC que guardan series en una transaccion
   /// (`guardar_ejercicio_planificado` y `guardar_ejercicio_del_pack`). Las dos
@@ -256,17 +275,20 @@ class DatosSerie {
   /// cada repositorio.
   Map<String, dynamic> aJsonDeRpc() => {
     'numero_serie': numeroSerie,
-    'repeticiones': repeticiones,
+    // Al fallo van vacias aunque el formulario guardara un numero de antes.
+    'repeticiones': alFallo ? null : repeticiones,
     'peso': peso,
-    'rir': rir,
+    'rir': alFallo ? 0 : rir,
+    'al_fallo': alFallo,
   };
 
   Map<String, dynamic> aJson(String ejercicioPlanificadoId) => {
     'ejercicio_planificado_id': ejercicioPlanificadoId,
     'numero_serie': numeroSerie,
-    'repeticiones_planificadas': repeticiones,
+    'repeticiones_planificadas': alFallo ? null : repeticiones,
     'peso_planificado': peso,
-    'rir_planificado': rir,
+    'rir_planificado': alFallo ? 0 : rir,
+    'al_fallo': alFallo,
   };
 
   factory DatosSerie.desdeSerie(SeriePlanificada serie) => DatosSerie(
@@ -274,6 +296,7 @@ class DatosSerie {
     repeticiones: serie.repeticionesPlanificadas,
     peso: serie.pesoPlanificado,
     rir: serie.rirPlanificado,
+    alFallo: serie.alFallo,
   );
 }
 
