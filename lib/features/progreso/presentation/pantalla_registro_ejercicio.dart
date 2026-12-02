@@ -289,6 +289,10 @@ class _PantallaRegistroEjercicioState
     porLado: widget.ejercicio.ejercicio?.pesoPorLado ?? false,
     deLaSemanaPasada: _ultimaVez?.esSemanaAnterior ?? false,
     fechaAnterior: _ultimaVez?.fecha,
+    alFallo: widget.ejercicio.series.any(
+      (s) => s.numeroSerie == serie.numeroSerie && s.alFallo,
+    ),
+    anteriorAlFallo: _ultimaVez?.serieAlFallo(serie.numeroSerie) ?? false,
   );
 
   /// Apaga el check de una serie ya confirmada en cuanto se toca uno de sus
@@ -666,11 +670,18 @@ class _CamposSerie {
               ? ''
               : _numero(planificada.pesoPlanificado!),
         ),
+        // Al fallo, en blanco: rellenarlas con un numero seria volver al
+        // problema del 100, que el cliente lo tome como objetivo. Las
+        // repeticiones son obligatorias, asi que apuntara las que hizo.
         repeticiones: TextEditingController(
-          text: '${planificada.repeticionesPlanificadas}',
+          text: planificada.alFallo
+              ? ''
+              : '${planificada.repeticionesPlanificadas}',
         ),
         rir: TextEditingController(
-          text: planificada.rirPlanificado == null
+          text: planificada.alFallo
+              ? '0'
+              : planificada.rirPlanificado == null
               ? ''
               : '${planificada.rirPlanificado}',
         ),
@@ -930,6 +941,7 @@ class _TarjetaSerie extends StatelessWidget {
                   clave: Key('reps_serie_$numero'),
                   habilitado: habilitado,
                   onCambio: onEditar,
+                  pista: planificada?.alFallo ?? false ? 'Al fallo' : null,
                 ),
               ),
               const SizedBox(width: 10),
@@ -962,13 +974,21 @@ class _TarjetaSerie extends StatelessWidget {
   }
 
   static String _resumenPlan(SeriePlanificada plan, {required bool porLado}) =>
-      [
-        'Plan: ',
-        if (plan.pesoPlanificado case final peso?)
-          '${_numero(peso)} kg${porLado ? ' por lado' : ''} × ',
-        '${plan.repeticionesPlanificadas}',
-        if (plan.rirPlanificado case final rir?) ' · RIR $rir',
-      ].join();
+      plan.alFallo
+      // "Al fallo" ya dice RIR 0: repetirlo sobra.
+      ? [
+          'Plan: ',
+          if (plan.pesoPlanificado case final peso?)
+            '${_numero(peso)} kg${porLado ? ' por lado' : ''} · ',
+          'al fallo',
+        ].join()
+      : [
+          'Plan: ',
+          if (plan.pesoPlanificado case final peso?)
+            '${_numero(peso)} kg${porLado ? ' por lado' : ''} × ',
+          '${plan.repeticionesPlanificadas}',
+          if (plan.rirPlanificado case final rir?) ' · RIR $rir',
+        ].join();
 }
 
 class _CampoSerie extends StatelessWidget {
@@ -979,12 +999,17 @@ class _CampoSerie extends StatelessWidget {
     required this.habilitado,
     required this.onCambio,
     this.decimal = false,
+    this.pista,
   });
 
   final String etiqueta;
   final TextEditingController controlador;
   final Key clave;
   final bool habilitado;
+
+  /// Lo que se ve con el campo vacio: "Al fallo" en una serie al fallo, que
+  /// empieza en blanco.
+  final String? pista;
 
   /// Se avisa en cada tecla: es lo que apaga el check de una serie ya
   /// confirmada.
@@ -1013,9 +1038,13 @@ class _CampoSerie extends StatelessWidget {
               decimal ? RegExp(r'[0-9.,]') : RegExp(r'[0-9]'),
             ),
           ],
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             isDense: true,
-            contentPadding: EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+            hintText: pista,
+            contentPadding: const EdgeInsets.symmetric(
+              vertical: 14,
+              horizontal: 8,
+            ),
           ),
         ),
       ],

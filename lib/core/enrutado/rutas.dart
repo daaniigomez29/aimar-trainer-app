@@ -105,6 +105,22 @@ abstract final class Rutas {
       '$clientesEntrenador/$id/$plannings';
   static String progresoDeCliente(String id) =>
       '$clientesEntrenador/$id/$progreso';
+
+  /// El detalle de un ejercicio en Progreso: el del cliente, desde su pestaña,
+  /// y el que ve el entrenador desde la ficha del cliente.
+  static const String unEjercicioDeProgreso = ':idEjercicio';
+  static String progresoEjercicioCliente(String idEjercicio) =>
+      '$progresoCliente/$idEjercicio';
+  static String progresoEjercicioDeCliente(
+    String idCliente,
+    String idEjercicio,
+  ) => '${progresoDeCliente(idCliente)}/$idEjercicio';
+
+  /// Periodo con el que abre el detalle de un ejercicio: un codigo de
+  /// `PeriodoProgreso` (`3m`...) o, si se eligio a mano, dos fechas.
+  static const String paramPeriodo = 'periodo';
+  static const String paramDesde = 'desde';
+  static const String paramHasta = 'hasta';
   static String controlDeCliente(String id) =>
       '$clientesEntrenador/$id/$controlDelCliente';
 

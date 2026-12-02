@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:aimar_trainer_app/features/planificacion_semanal/presentation/widgets/fila_de_serie.dart';
 import 'package:aimar_trainer_app/core/enrutado/rutas.dart';
 import 'package:aimar_trainer_app/core/presentacion/widgets/componentes.dart';
 import 'package:aimar_trainer_app/core/presentacion/widgets/pantalla_con_navegacion.dart';
@@ -260,7 +261,7 @@ class _FilaEjercicio extends ConsumerWidget {
 
   static String _serie(PackSerie serie) => [
     if (serie.peso case final peso?) '${_numero(peso)} kg',
-    '${serie.repeticiones} reps',
+    textoRepeticionesPlanificadas(serie.repeticiones, alFallo: serie.alFallo),
     if (serie.rir case final rir?) 'RIR $rir',
   ].join(' · ');
 }

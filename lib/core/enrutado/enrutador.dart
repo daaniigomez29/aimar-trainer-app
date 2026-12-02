@@ -24,6 +24,9 @@ import 'package:aimar_trainer_app/features/planificacion_semanal/presentation/wi
 import 'package:aimar_trainer_app/features/progreso/presentation/pantalla_registro_ejercicio.dart';
 import 'package:aimar_trainer_app/features/progreso/presentation/pantalla_registro_sesion.dart';
 import 'package:aimar_trainer_app/features/progreso/presentation/pantalla_progreso.dart';
+import 'package:aimar_trainer_app/features/progreso/presentation/pantalla_progreso_ejercicio.dart';
+import 'package:aimar_trainer_app/features/progreso/domain/metricas_progreso.dart';
+import 'package:aimar_trainer_app/features/progreso/domain/resumen_ejercicios.dart';
 import 'package:aimar_trainer_app/features/progreso/presentation/pantalla_controles_cliente.dart';
 import 'package:aimar_trainer_app/features/progreso/presentation/pantalla_informe_progresion.dart';
 import 'package:aimar_trainer_app/features/progreso/presentation/pantalla_sesion_completada.dart';
@@ -211,6 +214,21 @@ GoRouter enrutador(Ref ref) {
                         titulo: state.uri.queryParameters['nombre'],
                       ),
                     ),
+                    routes: [
+                      GoRoute(
+                        path: Rutas.unEjercicioDeProgreso,
+                        pageBuilder: (context, state) => paginaDeVista(
+                          state,
+                          PantallaProgresoEjercicio(
+                            clienteId: state.pathParameters['idCliente']!,
+                            ejercicioId: state.pathParameters['idEjercicio']!,
+                            periodoInicial: _periodoDe(state),
+                            rangoInicial: _rangoDe(state),
+                            esElEntrenador: true,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                   GoRoute(
                     path: Rutas.informeDelCliente,
@@ -422,6 +440,19 @@ GoRouter enrutador(Ref ref) {
               key: state.pageKey,
               child: const PantallaMiProgreso(),
             ),
+            routes: [
+              GoRoute(
+                path: Rutas.unEjercicioDeProgreso,
+                pageBuilder: (context, state) => paginaDeVista(
+                  state,
+                  PantallaMiProgresoEjercicio(
+                    ejercicioId: state.pathParameters['idEjercicio']!,
+                    periodo: _periodoDe(state),
+                    rango: _rangoDe(state),
+                  ),
+                ),
+              ),
+            ],
           ),
           GoRoute(
             path: Rutas.control,
@@ -505,6 +536,22 @@ Widget _formularioDePack(GoRouterState state) {
           ),
         ),
   );
+}
+
+/// El periodo con el que abre el detalle de un ejercicio de Progreso.
+PeriodoProgreso? _periodoDe(GoRouterState state) =>
+    PeriodoProgreso.deCodigo(state.uri.queryParameters[Rutas.paramPeriodo]);
+
+/// O, si se eligio a mano, las dos fechas. `null` si falta alguna.
+RangoFechas? _rangoDe(GoRouterState state) {
+  final desde = DateTime.tryParse(
+    state.uri.queryParameters[Rutas.paramDesde] ?? '',
+  );
+  final hasta = DateTime.tryParse(
+    state.uri.queryParameters[Rutas.paramHasta] ?? '',
+  );
+  if (desde == null || hasta == null) return null;
+  return RangoFechas(desde: desde, hasta: hasta);
 }
 
 /// Registro del resultado de una sesión (CU-20).

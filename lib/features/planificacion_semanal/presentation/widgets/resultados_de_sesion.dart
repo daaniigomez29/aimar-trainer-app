@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:aimar_trainer_app/features/planificacion_semanal/presentation/widgets/fila_de_serie.dart';
 import 'package:aimar_trainer_app/core/presentacion/widgets/componentes.dart';
 import 'package:aimar_trainer_app/core/theme/tokens.dart';
 import 'package:aimar_trainer_app/features/biblioteca_ejercicios/presentation/widgets/miniatura_ejercicio.dart';
@@ -274,7 +275,10 @@ class _Series extends StatelessWidget {
     return [
       if (serie.pesoPlanificado case final peso?)
         '${_numero(peso)} kg${porLado ? ' por lado' : ''}',
-      '${serie.repeticionesPlanificadas} reps',
+      textoRepeticionesPlanificadas(
+        serie.repeticionesPlanificadas,
+        alFallo: serie.alFallo,
+      ),
       if (serie.rirPlanificado case final rir?) 'RIR $rir',
     ].join(' · ');
   }

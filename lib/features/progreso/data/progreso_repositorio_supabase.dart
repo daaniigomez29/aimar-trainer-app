@@ -292,6 +292,42 @@ class ProgresoRepositorioSupabase implements ProgresoRepositorio {
     }
   }
 
+  /// Filas por pagina: lo que devuelve como mucho la API de Supabase de una
+  /// vez (`max_rows` en `config.toml`).
+  static const int _filasPorPagina = 1000;
+
+  @override
+  Future<Result<List<RegistroProgreso>>> progresoEnRango({
+    required String clienteId,
+    required RangoFechas rango,
+  }) async {
+    try {
+      // POR PAGINAS: la vista tiene una fila por serie, y un año entrenando
+      // son miles. Sin paginar, la API corta en 1000 sin avisar y la lista
+      // saldria incompleta. El orden tiene que ser total para que las paginas
+      // no se pisen ni se salten filas.
+      final filas = <Map<String, dynamic>>[];
+      for (var desde = 0; ; desde += _filasPorPagina) {
+        final pagina = await cliente
+            .from(_vistaProgreso)
+            .select()
+            .eq('cliente_id', clienteId)
+            .gte('fecha', soloFecha(rango.desde))
+            .lte('fecha', soloFecha(rango.hasta))
+            .order('fecha')
+            .order('sesion_id')
+            .order('ejercicio_id')
+            .order('numero_serie')
+            .range(desde, desde + _filasPorPagina - 1);
+        filas.addAll(pagina);
+        if (pagina.length < _filasPorPagina) break;
+      }
+      return Success(filas.map(RegistroProgreso.fromJson).toList());
+    } on Object catch (error, traza) {
+      return Failure(_traducir(error, traza));
+    }
+  }
+
   @override
   Future<Result<List<RegistroProgreso>>> progresoDeEjercicio({
     required String clienteId,

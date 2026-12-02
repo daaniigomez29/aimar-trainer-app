@@ -197,6 +197,95 @@ void main() {
     expect(datos.series.last.repeticiones, 10);
   });
 
+  // Aimar pedia "al fallo" escribiendo 100 repeticiones, y los clientes creian
+  // que tenian que llegar a 100 (Daniel, 2026-12-01). Ahora se marca en cada
+  // serie con un boton dentro de la celda de repeticiones.
+  group('al fallo', () {
+    testWidgets('el botón de la celda la marca y se guarda sin repeticiones', (
+      tester,
+    ) async {
+      when(
+        () => plannings.editarEjercicioPlanificado(
+          id: any(named: 'id'),
+          datos: any(named: 'datos'),
+        ),
+      ).thenAnswer((_) async => Success(ejercicioPlanificadoDePrueba()));
+
+      await montar(tester);
+      await tester.tap(find.byKey(const Key('plan_al_fallo_ep-1_1')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('plan_reps_ep-1_1')),
+          matching: find.text('Al fallo'),
+        ),
+        findsOneWidget,
+      );
+      // El RIR pasa a 0 y no se escribe.
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('plan_rir_ep-1_1')),
+          matching: find.text('0'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Sin guardar'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('boton_guardar_cambios')));
+      await tester.pumpAndSettle();
+      final datos =
+          verify(
+                () => plannings.editarEjercicioPlanificado(
+                  id: 'ep-1',
+                  datos: captureAny(named: 'datos'),
+                ),
+              ).captured.single
+              as DatosEjercicioPlanificado;
+      final serie = datos.series.single;
+      expect(serie.alFallo, isTrue);
+      expect(serie.aJsonDeRpc()['repeticiones'], isNull);
+      expect(serie.aJsonDeRpc()['rir'], 0);
+      expect(serie.aJsonDeRpc()['al_fallo'], isTrue);
+    });
+
+    testWidgets('al desmarcarla vuelven las repeticiones de antes', (
+      tester,
+    ) async {
+      await montar(tester);
+      await tester.tap(find.byKey(const Key('plan_al_fallo_ep-1_1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('plan_al_fallo_ep-1_1')));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('plan_reps_ep-1_1')))
+            .controller
+            ?.text,
+        '10',
+      );
+    });
+
+    testWidgets('la serie que se añade detrás de una al fallo es normal', (
+      tester,
+    ) async {
+      await montar(tester);
+      await tester.tap(find.byKey(const Key('plan_al_fallo_ep-1_1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('anadir_serie_ep-1')));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('plan_reps_ep-1_2')))
+            .controller
+            ?.text,
+        '10',
+      );
+    });
+  });
+
   group('quitar una serie', () {
     // Se pregunta porque el resto de la cuadricula se corrige tecleando encima
     // y quitar una fila entera no se deshace asi.

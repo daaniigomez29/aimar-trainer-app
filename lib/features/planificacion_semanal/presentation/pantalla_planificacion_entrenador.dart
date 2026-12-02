@@ -32,6 +32,7 @@ import 'package:aimar_trainer_app/features/planificacion_semanal/domain/referenc
 import 'package:aimar_trainer_app/features/planificacion_semanal/domain/semana.dart';
 import 'package:aimar_trainer_app/features/planificacion_semanal/presentation/dialogos_planificacion.dart';
 import 'package:aimar_trainer_app/features/planificacion_semanal/presentation/formularios_planificacion.dart';
+import 'package:aimar_trainer_app/features/planificacion_semanal/presentation/widgets/fila_de_serie.dart';
 import 'package:aimar_trainer_app/features/planificacion_semanal/presentation/widgets/navegador_de_semana.dart';
 
 /// Planificacion semanal del entrenador (`docs/ui-design.md`, 6.6 y 6.7).
@@ -1207,10 +1208,13 @@ class _EjercicioEditableState extends ConsumerState<_EjercicioEditable> {
               ? ''
               : _numero(serie.pesoPlanificado!),
         ),
-        reps: TextEditingController(text: '${serie.repeticionesPlanificadas}'),
+        reps: TextEditingController(
+          text: serie.repeticionesPlanificadas?.toString() ?? '',
+        ),
         rir: TextEditingController(
           text: serie.rirPlanificado == null ? '' : '${serie.rirPlanificado}',
         ),
+        alFallo: serie.alFallo,
       ),
   ];
 
@@ -1287,10 +1291,16 @@ class _EjercicioEditableState extends ConsumerState<_EjercicioEditable> {
         _FilaSerie(
           numero: (ultima?.numero ?? 0) + 1,
           peso: TextEditingController(text: ultima?.peso.text ?? ''),
+          // El "al fallo" no se hereda: lo normal es que solo lo sea la
+          // ultima, y la que se anade detras empieza siendo normal.
           reps: TextEditingController(
-            text: ultima?.reps.text ?? '$repeticionesPorDefecto',
+            text: (ultima?.reps.text ?? '').isEmpty
+                ? '$repeticionesPorDefecto'
+                : ultima!.reps.text,
           ),
-          rir: TextEditingController(text: ultima?.rir.text ?? ''),
+          rir: TextEditingController(
+            text: ultima == null || ultima.alFallo ? '' : ultima.rir.text,
+          ),
         ),
       ];
     });
@@ -1324,11 +1334,47 @@ class _EjercicioEditableState extends ConsumerState<_EjercicioEditable> {
     for (final fila in _filas)
       DatosSerie(
         numeroSerie: fila.numero,
-        repeticiones: int.tryParse(fila.reps.text.trim()) ?? 0,
+        repeticiones: fila.alFallo
+            ? null
+            : int.tryParse(fila.reps.text.trim()) ?? 0,
         peso: double.tryParse(fila.peso.text.trim().replaceAll(',', '.')),
-        rir: int.tryParse(fila.rir.text.trim()),
+        rir: fila.alFallo ? 0 : int.tryParse(fila.rir.text.trim()),
+        alFallo: fila.alFallo,
       ),
   ]);
+
+  /// Marca o desmarca una serie como al fallo. Como el resto de la
+  /// cuadricula, no guarda: queda pendiente para el boton de siempre.
+  void _cambiarAlFallo(_FilaSerie fila) {
+    setState(() => fila.alFallo = !fila.alFallo);
+    _avisarCambio();
+  }
+
+  /// Las repeticiones, con el boton de "al fallo" dentro: en cada serie, porque
+  /// lo habitual es que solo lo sea la ultima (Daniel, 2026-12-01).
+  Widget _celdaReps(_FilaSerie fila) {
+    final clave = Key('plan_reps_${widget.ejercicio.id}_${fila.numero}');
+    final boton = BotonAlFallo(
+      clave: Key('plan_al_fallo_${widget.ejercicio.id}_${fila.numero}'),
+      activo: fila.alFallo,
+      onPulsar: widget.planning.esEditable ? () => _cambiarAlFallo(fila) : null,
+    );
+    if (fila.alFallo) {
+      return CeldaFija(
+        clave: clave,
+        texto: 'Al fallo',
+        centrado: true,
+        sufijo: boton,
+      );
+    }
+    return _Celda(
+      clave: clave,
+      controlador: fila.reps,
+      habilitado: widget.planning.esEditable,
+      onCambio: _avisarCambio,
+      sufijo: boton,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1510,26 +1556,26 @@ class _EjercicioEditableState extends ConsumerState<_EjercicioEditable> {
                               ),
                             ),
                             const SizedBox(width: 8),
-                            Expanded(
-                              child: _Celda(
-                                clave: Key(
-                                  'plan_reps_${widget.ejercicio.id}_${fila.numero}',
-                                ),
-                                controlador: fila.reps,
-                                habilitado: widget.planning.esEditable,
-                                onCambio: _avisarCambio,
-                              ),
-                            ),
+                            Expanded(child: _celdaReps(fila)),
                             const SizedBox(width: 8),
                             Expanded(
-                              child: _Celda(
-                                clave: Key(
-                                  'plan_rir_${widget.ejercicio.id}_${fila.numero}',
-                                ),
-                                controlador: fila.rir,
-                                habilitado: widget.planning.esEditable,
-                                onCambio: _avisarCambio,
-                              ),
+                              child: fila.alFallo
+                                  // Al fallo es RIR 0: no se escribe.
+                                  ? CeldaFija(
+                                      clave: Key(
+                                        'plan_rir_${widget.ejercicio.id}_${fila.numero}',
+                                      ),
+                                      texto: '0',
+                                      centrado: true,
+                                    )
+                                  : _Celda(
+                                      clave: Key(
+                                        'plan_rir_${widget.ejercicio.id}_${fila.numero}',
+                                      ),
+                                      controlador: fila.rir,
+                                      habilitado: widget.planning.esEditable,
+                                      onCambio: _avisarCambio,
+                                    ),
                             ),
                             if (hayQueEnsenar && cabe) ...[
                               const SizedBox(width: 12),
@@ -1772,12 +1818,16 @@ class _FilaSerie {
     required this.peso,
     required this.reps,
     required this.rir,
+    this.alFallo = false,
   });
 
   final int numero;
   final TextEditingController peso;
   final TextEditingController reps;
   final TextEditingController rir;
+
+  /// Lo escrito en reps y RIR se conserva mientras: al desmarcarlo, vuelve.
+  bool alFallo;
 
   void dispose() {
     peso.dispose();
@@ -1793,11 +1843,13 @@ class _Celda extends StatelessWidget {
     required this.onCambio,
     this.habilitado = true,
     this.decimal = false,
+    this.sufijo,
   });
 
   final Key clave;
   final TextEditingController controlador;
   final VoidCallback onCambio;
+  final Widget? sufijo;
 
   /// En una semana pasada la cuadricula se lee pero no se escribe: si se
   /// dejara escribir, el boton de guardar estaria apagado y lo tecleado se
@@ -1819,9 +1871,11 @@ class _Celda extends StatelessWidget {
         decimal ? RegExp(r'[0-9.,]') : RegExp(r'[0-9]'),
       ),
     ],
-    decoration: const InputDecoration(
+    decoration: InputDecoration(
       isDense: true,
-      contentPadding: EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+      contentPadding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+      suffixIcon: sufijo,
+      suffixIconConstraints: const BoxConstraints(minWidth: 32, minHeight: 32),
     ),
   );
 }

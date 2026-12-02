@@ -482,11 +482,21 @@ create table series_planificadas (
   id uuid primary key default gen_random_uuid(),
   ejercicio_planificado_id uuid not null references ejercicios_planificados(id) on delete cascade,
   numero_serie integer not null,
-  repeticiones_planificadas integer not null,
+  -- null si la serie es al fallo (migracion 20261201090000).
+  repeticiones_planificadas integer,
   peso_planificado numeric(6,2),
   rir_planificado integer,
+  -- Hasta el fallo: tantas repeticiones como salgan, RIR 0.
+  al_fallo boolean not null default false,
 
-  constraint repeticiones_positivas check (repeticiones_planificadas > 0),
+  -- Con coalesce: sin el, `null > 0` da null y un check que da null pasa.
+  constraint repeticiones_o_al_fallo check (
+    case when al_fallo then repeticiones_planificadas is null
+         else coalesce(repeticiones_planificadas > 0, false) end
+  ),
+  constraint al_fallo_es_rir_cero check (
+    not al_fallo or rir_planificado is null or rir_planificado = 0
+  ),
   constraint peso_positivo check (peso_planificado is null or peso_planificado > 0),
   constraint rir_rango check (rir_planificado is null or rir_planificado between 0 and 10)
 );
@@ -917,12 +927,17 @@ create table pack_series (
   pack_ejercicio_id uuid not null
     references pack_ejercicios(id) on delete cascade,
   numero_serie integer not null,
-  repeticiones integer not null,
+  repeticiones integer,           -- null si es al fallo
   peso numeric(6, 2),
   rir integer,
+  al_fallo boolean not null default false,
 
   constraint numero_positivo check (numero_serie > 0),
-  constraint repeticiones_positivas check (repeticiones > 0),
+  constraint repeticiones_o_al_fallo check (
+    case when al_fallo then repeticiones is null
+         else coalesce(repeticiones > 0, false) end
+  ),
+  constraint al_fallo_es_rir_cero check (not al_fallo or rir is null or rir = 0),
   constraint peso_positivo check (peso is null or peso > 0),
   constraint rir_rango check (rir is null or rir between 0 and 10)
 );

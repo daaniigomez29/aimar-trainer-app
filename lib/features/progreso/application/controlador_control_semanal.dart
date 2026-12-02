@@ -133,13 +133,37 @@ class ControladorControlSemanal extends _$ControladorControlSemanal {
 
   /// Abre el selector, convierte la imagen y la sube.
   ///
+  /// Las fotos cuelgan de un registro de medidas. Si ese dia todavia no hay
+  /// [registro], se guardan antes [medidasSinGuardar] (lo que el cliente lleva
+  /// escrito) y la foto va a ese registro nuevo.
+  ///
+  /// POR QUE ESTE ORDEN (validar, elegir la foto, guardar, subir): el boton
+  /// antes solo aparecia con las medidas ya guardadas, y el cliente no lo
+  /// veia hasta pulsar "Continuar" y volver. Y el selector se abre **antes**
+  /// de guardar porque Safari en iPhone solo deja abrir el de archivos en el
+  /// mismo toque del usuario: esperar antes a la red lo bloquearia. Lo que no
+  /// necesita red (que el peso este puesto) se comprueba antes de abrirlo.
+  ///
   /// Devuelve `null` dentro de un `Success` si el usuario cerro el selector sin
-  /// elegir nada.
+  /// elegir nada; en ese caso tampoco se guardan las medidas.
   Future<Result<FotoProgreso?>> anadirFoto({
     required String clienteId,
-    required RegistroMedidas registro,
+    required DateTime fecha,
+    RegistroMedidas? registro,
+    DatosRegistroMedidas? medidasSinGuardar,
   }) => _ejecutar(
     () async {
+      if (registro == null) {
+        final error =
+            medidasSinGuardar?.validar() ??
+            (medidasSinGuardar == null
+                ? const ErrorValidacion(
+                    'Guarda las medidas de este día para añadirle fotos.',
+                  )
+                : null);
+        if (error != null) return Failure<FotoProgreso?>(error);
+      }
+
       final elegida = await ref.read(servicioImagenesProvider).elegirFoto();
       switch (elegida) {
         case Failure(:final error):
@@ -147,18 +171,35 @@ class ControladorControlSemanal extends _$ControladorControlSemanal {
         case Success(:final valor):
           // Cancelar el selector no es un error: no hay nada que subir.
           if (valor == null) return const Success<FotoProgreso?>(null);
+
+          var destino = registro;
+          if (destino == null) {
+            final guardado = await ref
+                .read(progresoRepositorioProvider)
+                .guardarMedidas(medidasSinGuardar!);
+            switch (guardado) {
+              case Failure(:final error):
+                return Failure<FotoProgreso?>(error);
+              case Success(:final valor):
+                destino = valor;
+                // Ya hay registro aunque la subida falle: que la pantalla lo
+                // sepa, para no intentar crearlo otra vez.
+                ref.invalidate(medidasDelDiaProvider(clienteId, fecha));
+            }
+          }
+
           final subida = await ref
               .read(progresoRepositorioProvider)
               .subirFoto(
                 clienteId: clienteId,
-                registroMedidasId: registro.id,
+                registroMedidasId: destino.id,
                 imagen: valor,
               );
           return subida.map<FotoProgreso?>((foto) => foto);
       }
     },
     clienteId: clienteId,
-    fecha: registro.fecha,
+    fecha: fecha,
   );
 
   Future<Result<void>> eliminarFoto({

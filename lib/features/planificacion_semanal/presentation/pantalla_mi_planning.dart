@@ -689,9 +689,16 @@ String resumenDeEjercicio(EjercicioPlanificado ejercicio) {
   if (series.isEmpty) return 'Sin series planificadas';
 
   final pesos = series.map((s) => s.pesoPlanificado).nonNulls.toList();
-  final cuantas =
-      '${series.length} '
-      '${series.length == 1 ? "serie" : "series"}';
+  // Que haya alguna al fallo se dice ya en la lista: el cliente lo ve antes
+  // de entrar y no se encuentra la sorpresa a mitad del ejercicio.
+  final alFallo = series.where((s) => s.alFallo).length;
+  final cuantas = [
+    '${series.length} ${series.length == 1 ? "serie" : "series"}',
+    if (alFallo == series.length && alFallo > 1)
+      'todas al fallo'
+    else if (alFallo > 0)
+      '$alFallo al fallo',
+  ].join(' · ');
   if (pesos.isEmpty) return cuantas;
 
   final minimo = pesos.reduce((a, b) => a < b ? a : b);

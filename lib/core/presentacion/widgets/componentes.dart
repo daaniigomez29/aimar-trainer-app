@@ -230,13 +230,16 @@ class BotonCta extends StatelessWidget {
   const BotonCta({
     required this.etiqueta,
     required this.onPulsar,
-    this.icono = Icons.arrow_forward,
+    this.icono,
     this.cargando = false,
     super.key,
   });
 
   final String etiqueta;
   final VoidCallback? onPulsar;
+
+  /// Sin icono por defecto: la flecha o el check junto al texto no decian
+  /// nada que la etiqueta no dijera ya (peticion de Daniel, 2026-12-01).
   final IconData? icono;
   final bool cargando;
 

@@ -164,4 +164,39 @@ void main() {
       expect(error!.mensaje, contains('1 a 10'));
     });
   });
+
+  // Por encima de lo que cabe en la base (numeric(5,2) y numeric(4,1)), la
+  // base lo rechazaba con un error general, sin decir que campo era.
+  group('topes de la base', () {
+    DatosRegistroMedidas medidas({double? peso = 80, double? cintura}) =>
+        DatosRegistroMedidas(
+          clienteId: 'c',
+          fecha: DateTime(2026),
+          pesoKg: peso,
+          cinturaCm: cintura,
+        );
+
+    test('peso y perímetros, como mucho 999,99', () {
+      expect(DatosRegistroMedidas.validarPeso(999.99), isNull);
+      expect(DatosRegistroMedidas.validarPeso(1000)?.campo, 'pesoKg');
+      expect(
+        DatosRegistroMedidas.validarPerimetro(1000, 'cinturaCm')?.campo,
+        'cinturaCm',
+      );
+    });
+
+    test('errores() los da todos, uno por campo', () {
+      final errores = medidas(peso: null, cintura: 1000).errores();
+      expect(errores.map((e) => e.campo), ['pesoKg', 'cinturaCm']);
+    });
+
+    test('sin nada mal, ninguno', () {
+      expect(medidas().errores(), isEmpty);
+    });
+
+    test('horas de sueño, como mucho 999,9', () {
+      expect(DatosCheckin.validarHorasSueno(999.9), isNull);
+      expect(DatosCheckin.validarHorasSueno(1000)?.campo, 'horasSueno');
+    });
+  });
 }

@@ -16,6 +16,7 @@ class ReferenciaAnterior {
     required this.fecha,
     required this.esSemanaAnterior,
     this.minutos,
+    this.numerosAlFallo = const {},
   });
 
   /// Las series realizadas, ordenadas por numero de serie. Vacio en Cardio.
@@ -32,6 +33,13 @@ class ReferenciaAnterior {
 
   /// Minutos realizados, en Cardio.
   final double? minutos;
+
+  /// Los numeros de las series que aquella vez estaban planificadas al fallo.
+  /// Sus repeticiones no se comparan con las de una serie normal: 25 al fallo
+  /// frente a 8 no es "mejorar".
+  final Set<int> numerosAlFallo;
+
+  bool serieAlFallo(int numero) => numerosAlFallo.contains(numero);
 
   bool get tieneAlgo => series.isNotEmpty || minutos != null;
 
@@ -91,6 +99,10 @@ Map<String, ReferenciaAnterior> referenciasDelDia({
           minutos: ejercicio.minutosRealizados,
           fecha: sesion.fechaRealizada,
           esSemanaAnterior: true,
+          numerosAlFallo: {
+            for (final serie in ejercicio.series)
+              if (serie.alFallo) serie.numeroSerie,
+          },
         ),
       );
     }

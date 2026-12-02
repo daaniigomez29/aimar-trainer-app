@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:aimar_trainer_app/features/progreso/application/controlador_control_semanal.dart';
+import 'package:aimar_trainer_app/features/progreso/domain/datos_progreso.dart';
 import 'package:aimar_trainer_app/features/progreso/domain/medidas.dart';
 import 'package:aimar_trainer_app/features/progreso/presentation/widgets/fotos_progreso.dart';
 
@@ -98,5 +99,50 @@ void main() {
       find.textContaining('No se ha podido cargar la foto'),
       findsOneWidget,
     );
+  });
+
+  // Fallo de 2026-12-01: sin las medidas del dia guardadas no habia boton, y
+  // el cliente no podia añadir fotos hasta pulsar "Continuar" y volver.
+  group('sin medidas guardadas todavía', () {
+    Future<void> montarSinRegistro(
+      WidgetTester tester, {
+      required bool soloLectura,
+    }) => tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: Scaffold(
+            body: FotosProgreso(
+              clienteId: 'c-1',
+              registro: null,
+              soloLectura: soloLectura,
+              medidasSinGuardar: soloLectura
+                  ? null
+                  : () => DatosRegistroMedidas(
+                      clienteId: 'c-1',
+                      fecha: DateTime(2026, 11, 29),
+                      pesoKg: 80,
+                    ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    testWidgets('el cliente ya ve el botón de añadir foto', (tester) async {
+      await montarSinRegistro(tester, soloLectura: false);
+
+      expect(find.byKey(const Key('boton_anadir_foto')), findsOneWidget);
+      expect(
+        find.textContaining('se guardan también las medidas'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('el entrenador, que solo consulta, no', (tester) async {
+      await montarSinRegistro(tester, soloLectura: true);
+
+      expect(find.byKey(const Key('boton_anadir_foto')), findsNothing);
+      expect(find.text('Ese día no hay fotos.'), findsOneWidget);
+    });
   });
 }

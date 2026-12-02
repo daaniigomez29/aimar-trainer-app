@@ -146,6 +146,53 @@ void main() {
     });
   });
 
+  // Antes, "al fallo" se escribia como 100 repeticiones y los clientes creian
+  // que tenian que llegar a 100 (Daniel, 2026-12-01).
+  group('DatosSerie: al fallo', () {
+    test('sin repeticiones es válida', () {
+      const serie = DatosSerie(
+        numeroSerie: 1,
+        repeticiones: null,
+        peso: 60,
+        alFallo: true,
+      );
+      expect(serie.validar(), isNull);
+    });
+
+    test('es RIR 0: otro RIR no vale', () {
+      const serie = DatosSerie(
+        numeroSerie: 1,
+        repeticiones: null,
+        rir: 2,
+        alFallo: true,
+      );
+      expect(serie.validar()?.campo, 'rir');
+    });
+
+    test('una normal sin repeticiones sigue sin valer', () {
+      const serie = DatosSerie(numeroSerie: 1, repeticiones: null);
+      expect(serie.validar()?.campo, 'repeticiones');
+    });
+
+    test('a la base va sin repeticiones y con RIR 0, aunque el formulario '
+        'guardara un número de antes', () {
+      const serie = DatosSerie(
+        numeroSerie: 2,
+        repeticiones: 8,
+        peso: 60,
+        rir: 2,
+        alFallo: true,
+      );
+      expect(serie.aJsonDeRpc(), {
+        'numero_serie': 2,
+        'repeticiones': null,
+        'peso': 60,
+        'rir': 0,
+        'al_fallo': true,
+      });
+    });
+  });
+
   group('DatosSerie: limites', () {
     test('las repeticiones deben ser positivas y razonables', () {
       expect(DatosSerie.validarRepeticiones(0)?.campo, 'repeticiones');

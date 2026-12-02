@@ -139,6 +139,10 @@ class DatosRegistroMedidas {
   final double? cuadricepsCm;
   final double? brazosCm;
 
+  /// Lo mas alto que cabe en la base (`numeric(5, 2)`). Por encima, la base
+  /// rechazaba el registro con un error general, sin decir que campo era.
+  static const double maximo = 999.99;
+
   static ErrorValidacion? validarPeso(double? pesoKg) {
     if (pesoKg == null) {
       return const ErrorValidacion('Indica tu peso.', campo: 'pesoKg');
@@ -149,13 +153,33 @@ class DatosRegistroMedidas {
         campo: 'pesoKg',
       );
     }
+    if (pesoKg > maximo) {
+      return const ErrorValidacion('Como mucho 999,99 kg.', campo: 'pesoKg');
+    }
     return null;
   }
 
   static ErrorValidacion? validarPerimetro(double? valor, String campo) =>
-      valor != null && valor <= 0
-      ? ErrorValidacion('Esa medida debe ser mayor que cero.', campo: campo)
-      : null;
+      switch (valor) {
+        null => null,
+        <= 0 => ErrorValidacion(
+          'Esa medida debe ser mayor que cero.',
+          campo: campo,
+        ),
+        > maximo => ErrorValidacion('Como mucho 999,99 cm.', campo: campo),
+        _ => null,
+      };
+
+  /// **Todos** los errores, uno por campo, y no solo el primero: la pantalla
+  /// los marca a la vez, cada uno en su campo.
+  List<ErrorValidacion> errores() => [
+    ?validarPeso(pesoKg),
+    ?validarPerimetro(pechoCm, 'pechoCm'),
+    ?validarPerimetro(cinturaCm, 'cinturaCm'),
+    ?validarPerimetro(caderaCm, 'caderaCm'),
+    ?validarPerimetro(cuadricepsCm, 'cuadricepsCm'),
+    ?validarPerimetro(brazosCm, 'brazosCm'),
+  ];
 
   ErrorValidacion? validar() =>
       validarPeso(pesoKg) ??
@@ -215,6 +239,14 @@ class DatosCheckin {
     if (horas < 0) {
       return const ErrorValidacion(
         'Las horas de sueño no pueden ser negativas.',
+        campo: 'horasSueno',
+      );
+    }
+    // El unico tope es tecnico: lo mas alto que cabe en `numeric(4, 1)`. Por
+    // encima, la base lo rechazaba con un error general.
+    if (horas > 999.9) {
+      return const ErrorValidacion(
+        'Revisa las horas: como mucho 999,9.',
         campo: 'horasSueno',
       );
     }
